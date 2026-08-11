@@ -13,10 +13,15 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const streamingRef = useRef('')
+  const currentIdRef = useRef<string | null>(null)
 
   const refreshList = useCallback(async () => {
     setConversations(await window.api.listConversations())
   }, [])
+
+  useEffect(() => {
+    currentIdRef.current = currentId
+  }, [currentId])
 
   useEffect(() => {
     refreshList()
@@ -32,23 +37,27 @@ export default function App() {
 
   useEffect(() => {
     const offDelta = window.api.onChatDelta(({ conversationId, delta }) => {
+      // 只渲染当前会话的流式增量,避免跨会话内容污染
+      if (conversationId !== currentIdRef.current) return
       setStreamingId(conversationId)
       streamingRef.current += delta
       setStreaming(streamingRef.current)
     })
-    const offDone = window.api.onChatDone(async ({ conversationId, fullText }) => {
-      streamingRef.current = ''
-      setStreaming('')
-      setStreamingId(null)
-      if (conversationId === currentId) {
+    const offDone = window.api.onChatDone(async ({ conversationId }) => {
+      if (conversationId === currentIdRef.current) {
+        streamingRef.current = ''
+        setStreaming('')
+        setStreamingId(null)
         setCurrent(await window.api.getConversation(conversationId))
       }
       refreshList()
     })
     const offError = window.api.onChatError(({ conversationId, error: e }) => {
-      streamingRef.current = ''
-      setStreaming('')
-      setStreamingId(null)
+      if (conversationId === currentIdRef.current) {
+        streamingRef.current = ''
+        setStreaming('')
+        setStreamingId(null)
+      }
       if (e.code !== 'ERR_CANCELLED') setError(e.message)
       refreshList()
     })
@@ -57,7 +66,7 @@ export default function App() {
       offDone()
       offError()
     }
-  }, [currentId, refreshList])
+  }, [refreshList])
 
   const handleNew = async () => {
     const conv = await window.api.createConversation()
@@ -76,7 +85,10 @@ export default function App() {
     setError(null)
     const id = currentId
     await window.api.sendChat(id, content)
-    setCurrent(await window.api.getConversation(id))
+    // 发送期间用户可能已切换会话,仅在仍处于该会话时刷新视图
+    if (currentIdRef.current === id) {
+      setCurrent(await window.api.getConversation(id))
+    }
     await refreshList()
   }
 

@@ -20,6 +20,8 @@ describe('storage', () => {
   it('creates and lists conversations sorted by updatedAt desc', async () => {
     const c1 = await storage.createConversation()
     await storage.saveMessage(c1.id, { id: 'm1', role: 'user', content: 'hi', createdAt: 1 })
+    // 等待一瞬,确保 c2.updatedAt 严格大于 c1.updatedAt(避免同毫秒排序不稳定)
+    await new Promise((r) => setTimeout(r, 5))
     const c2 = await storage.createConversation('第二个')
     const list = await storage.listConversations()
     expect(list).toHaveLength(2)

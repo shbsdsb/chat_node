@@ -1,5 +1,8 @@
 import { app, BrowserWindow, shell } from 'electron'
 import { join } from 'path'
+import { getDataDir } from './config'
+import { createStorage } from './services/storage'
+import { registerIpcHandlers } from './ipc'
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -30,6 +33,8 @@ function createWindow(): BrowserWindow {
 }
 
 app.whenReady().then(() => {
+  const storage = createStorage(getDataDir())
+  registerIpcHandlers(storage)
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

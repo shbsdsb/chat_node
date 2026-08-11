@@ -1,0 +1,92 @@
+import { describe, expect, it, vi } from 'vitest'
+
+// chat.ts 顶部 import 了 electron 的 ipcMain;纯 Node 的 vitest 环境无法加载 electron 包,须 mock
+vi.mock('electron', () => ({
+  ipcMain: { handle: vi.fn() }
+}))
+
+import { runChat } from './chat'
+import { ChatError } from '../services/ai'
+import type { Storage } from '../services/storage'
+
+function fakeStorage(overrides: Partial<Storage> = {}): Storage {
+  return {
+    listConversations: vi.fn(),
+    createConversation: vi.fn(),
+    getConversation: vi.fn(),
+    deleteConversation: vi.fn(),
+    saveMessage: vi.fn(),
+    loadConfig: vi.fn(),
+    saveConfig: vi.fn(),
+    ...overrides
+  } as unknown as Storage
+}
+
+function fakeWc() {
+  const sent: { channel: string; payload: unknown }[] = []
+  return {
+    sent,
+    send: (channel: string, payload: unknown) => sent.push({ channel, payload })
+  }
+}
+
+const conv = {
+  id: 'c1',
+  title: 't',
+  createdAt: 1,
+  updatedAt: 1,
+  messages: [{ id: 'm0', role: 'assistant' as const, content: '之前回复', createdAt: 1 }]
+}
+
+describe('runChat', () => {
+  it('saves user message, streams deltas, saves assistant reply, emits done', async () => {
+    const storage = fakeStorage({
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'http://x/v1', model: 'm' }),
+      getConversation: vi.fn().mockResolvedValue(conv)
+    })
+    const saveMessage = storage.saveMessage as ReturnType<typeof vi.fn>
+    const wc = fakeWc()
+    const stream = vi.fn(async (_o: unknown, onDelta: (d: string) => void) => {
+      onDelta('你')
+      onDelta('好')
+      return '你好'
+    })
+
+    await runChat({ storage, stream: stream as never }, wc as never, 'c1', 'hello')
+
+    expect(saveMessage).toHaveBeenCalledTimes(2)
+    expect(saveMessage.mock.calls[0][1]).toMatchObject({ role: 'user', content: 'hello' })
+    expect(saveMessage.mock.calls[1][1]).toMatchObject({ role: 'assistant', content: '你好' })
+    expect(wc.sent.filter((s) => s.channel === 'chat:delta')).toHaveLength(2)
+    expect(wc.sent.some((s) => s.channel === 'chat:done' && (s.payload as { fullText: string }).fullText === '你好')).toBe(true)
+    // 历史消息必须包含之前回复与本次用户消息
+    const streamArg = stream.mock.calls[0][0] as { messages: { role: string; content: string }[] }
+    expect(streamArg.messages).toEqual([
+      { role: 'assistant', content: '之前回复' },
+      { role: 'user', content: 'hello' }
+    ])
+  })
+
+  it('throws ERR_NO_CONFIG when apiKey is empty', async () => {
+    const storage = fakeStorage({
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: '', baseUrl: 'x', model: 'm' })
+    })
+    await expect(runChat({ storage, stream: vi.fn() as never }, fakeWc() as never, 'c1', 'hi')).rejects.toMatchObject({
+      code: 'ERR_NO_CONFIG'
+    })
+  })
+
+  it('throws ERR_API when conversation missing', async () => {
+    const storage = fakeStorage({
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm' }),
+      getConversation: vi.fn().mockResolvedValue(null)
+    })
+    await expect(runChat({ storage, stream: vi.fn() as never }, fakeWc() as never, 'nope', 'hi')).rejects.toMatchObject({
+      code: 'ERR_API'
+    })
+  })
+
+  it('ChatError is exported', () => {
+    expect(new ChatError('ERR_API', 'x').code).toBe('ERR_API')
+  })
+})

@@ -1,0 +1,276 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
+  background: #f5f6f8;
+  color: #1f2329;
+}
+
+.app {
+  display: flex;
+  height: 100%;
+}
+
+.sidebar {
+  width: 240px;
+  min-width: 240px;
+  background: #ffffff;
+  border-right: 1px solid #e5e6eb;
+  display: flex;
+  flex-direction: column;
+}
+
+.sidebar-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid #e5e6eb;
+}
+
+.new-btn,
+.settings-btn {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.new-btn {
+  background: #2563eb;
+  color: #fff;
+}
+
+.settings-btn {
+  background: #f0f1f3;
+  color: #1f2329;
+}
+
+.conv-list {
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.conv-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  cursor: pointer;
+  gap: 8px;
+}
+
+.conv-item:hover {
+  background: #f5f6f8;
+}
+
+.conv-item.active {
+  background: #e8f0fe;
+}
+
+.conv-title {
+  flex: 1;
+  border: none;
+  background: none;
+  text-align: left;
+  font-size: 14px;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv-delete {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: #9aa0a8;
+  font-size: 12px;
+}
+
+.conv-delete:hover {
+  color: #d93026;
+}
+
+.chat {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: #fafbfc;
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.empty {
+  margin: auto;
+  color: #9aa0a8;
+}
+
+.msg {
+  max-width: 70%;
+  padding: 10px 14px;
+  border-radius: 10px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+}
+
+.msg.user {
+  align-self: flex-end;
+  background: #2563eb;
+  color: #fff;
+}
+
+.msg.assistant {
+  align-self: flex-start;
+  background: #ffffff;
+  border: 1px solid #e5e6eb;
+}
+
+.msg.error {
+  align-self: center;
+  background: #fdecea;
+  color: #d93026;
+  font-size: 13px;
+}
+
+.msg.error button {
+  margin-left: 8px;
+  border: none;
+  background: #d93026;
+  color: #fff;
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+
+.composer {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid #e5e6eb;
+  background: #ffffff;
+}
+
+.composer textarea {
+  flex: 1;
+  resize: none;
+  border: 1px solid #d6d8dc;
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 14px;
+  font-family: inherit;
+  min-height: 44px;
+  outline: none;
+}
+
+.composer textarea:focus {
+  border-color: #2563eb;
+}
+
+.send-btn,
+.stop-btn {
+  padding: 0 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.send-btn {
+  background: #2563eb;
+  color: #fff;
+}
+
+.send-btn:disabled {
+  background: #c6cbd4;
+  cursor: not-allowed;
+}
+
+.stop-btn {
+  background: #d93026;
+  color: #fff;
+}
+
+.modal-mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal {
+  width: 400px;
+  background: #fff;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.modal h2 {
+  margin-bottom: 16px;
+  font-size: 18px;
+}
+
+.modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #4e5560;
+}
+
+.modal input {
+  border: 1px solid #d6d8dc;
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 14px;
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.modal-actions button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.modal-actions button[type='button'] {
+  background: #f0f1f3;
+}
+
+.modal-actions button[type='submit'] {
+  background: #2563eb;
+  color: #fff;
+}

@@ -1,0 +1,62 @@
+import OpenAI from 'openai'
+
+export interface ChatRequestMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+export interface ChatOptions {
+  apiKey: string
+  baseUrl: string
+  model: string
+  messages: ChatRequestMessage[]
+  signal?: AbortSignal
+}
+
+export type ChatErrorCode = 'ERR_NO_CONFIG' | 'ERR_API' | 'ERR_NETWORK' | 'ERR_CANCELLED'
+
+export class ChatError extends Error {
+  code: ChatErrorCode
+  constructor(code: ChatErrorCode, message: string) {
+    super(message)
+    this.name = 'ChatError'
+    this.code = code
+  }
+}
+
+export async function streamChat(opts: ChatOptions, onDelta: (delta: string) => void): Promise<string> {
+  if (!opts.apiKey) {
+    throw new ChatError('ERR_NO_CONFIG', '未配置 API Key,请先在设置中填写')
+  }
+  const client = new OpenAI({ apiKey: opts.apiKey, baseURL: opts.baseUrl })
+  try {
+    const stream = await client.chat.completions.create(
+      {
+        model: opts.model,
+        // ChatRequestMessage 的 role/content 是 SDK 消息类型的合法子集
+        messages: opts.messages as unknown as OpenAI.Chat.Completions.ChatCompletionMessageParam[],
+        stream: true
+      },
+      { signal: opts.signal }
+    )
+    let full = ''
+    for await (const chunk of stream) {
+      const delta = chunk.choices[0]?.delta?.content
+      if (delta) {
+        full += delta
+        onDelta(delta)
+      }
+    }
+    return full
+  } catch (err) {
+    if (opts.signal?.aborted) {
+      throw new ChatError('ERR_CANCELLED', '已取消')
+    }
+    if (err instanceof ChatError) throw err
+    const anyErr = err as { status?: number; message?: string }
+    if (anyErr.status != null) {
+      throw new ChatError('ERR_API', `API 请求失败(HTTP ${anyErr.status}): ${anyErr.message ?? ''}`)
+    }
+    throw new ChatError('ERR_NETWORK', `网络错误: ${anyErr.message ?? String(err)}`)
+  }
+}

@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Api, AppConfig, ChatDeltaPayload, ChatDonePayload, ChatErrorPayload } from './index.d'
+import type { Api, AppConfig, ChatDeltaPayload, ChatDonePayload, ChatErrorPayload } from '../shared/types'
 
 const api: Api = {
   listConversations: () => ipcRenderer.invoke('conversations:list'),

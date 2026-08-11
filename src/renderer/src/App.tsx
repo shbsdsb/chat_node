@@ -12,7 +12,7 @@ export default function App() {
   const [streamingId, setStreamingId] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const streamingRef = useRef('')
+  const streamingRef = useRef<{ id: string; text: string } | null>(null)
   const currentIdRef = useRef<string | null>(null)
 
   const refreshList = useCallback(async () => {
@@ -37,15 +37,22 @@ export default function App() {
 
   useEffect(() => {
     const offDelta = window.api.onChatDelta(({ conversationId, delta }) => {
-      // 只渲染当前会话的流式增量,避免跨会话内容污染
-      if (conversationId !== currentIdRef.current) return
-      setStreamingId(conversationId)
-      streamingRef.current += delta
-      setStreaming(streamingRef.current)
+      // 按会话隔离流式累积:切换会话后各自独立,互不污染
+      if (streamingRef.current?.id !== conversationId) {
+        streamingRef.current = { id: conversationId, text: '' }
+      }
+      streamingRef.current.text += delta
+      // 只渲染当前会话的流式增量
+      if (conversationId === currentIdRef.current) {
+        setStreamingId(conversationId)
+        setStreaming(streamingRef.current.text)
+      }
     })
     const offDone = window.api.onChatDone(async ({ conversationId }) => {
+      if (streamingRef.current?.id === conversationId) {
+        streamingRef.current = null
+      }
       if (conversationId === currentIdRef.current) {
-        streamingRef.current = ''
         setStreaming('')
         setStreamingId(null)
         setCurrent(await window.api.getConversation(conversationId))
@@ -53,12 +60,14 @@ export default function App() {
       refreshList()
     })
     const offError = window.api.onChatError(({ conversationId, error: e }) => {
+      if (streamingRef.current?.id === conversationId) {
+        streamingRef.current = null
+      }
       if (conversationId === currentIdRef.current) {
-        streamingRef.current = ''
         setStreaming('')
         setStreamingId(null)
+        if (e.code !== 'ERR_CANCELLED') setError(e.message)
       }
-      if (e.code !== 'ERR_CANCELLED') setError(e.message)
       refreshList()
     })
     return () => {

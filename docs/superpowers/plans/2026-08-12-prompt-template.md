@@ -346,7 +346,17 @@ git commit -m "feat: 提示词拼接引擎 buildMessages 与 validateTemplate"
 
 - [ ] **Step 1: 写失败测试(追加到 `src/main/services/storage.test.ts`)**
 
-在 `describe('storage', ...)` 块内追加:
+先更新现有 `saves and loads config` 用例(DEFAULT_CONFIG 新增 `activeTemplateId` 后,`loadConfig` 返回对象必含该键,原断言 `toEqual(cfg)` 会因键缺失失败):
+
+```ts
+  it('saves and loads config', async () => {
+    const cfg = { apiKey: 'sk-test', baseUrl: 'http://localhost:11434/v1', model: 'llama3', activeTemplateId: 't1' }
+    await storage.saveConfig(cfg)
+    expect(await storage.loadConfig()).toEqual(cfg)
+  })
+```
+
+在 `describe('storage', ...)` 块内追加模板用例:
 
 ```ts
   describe('templates', () => {

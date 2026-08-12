@@ -3,6 +3,7 @@ import type { WebContents } from 'electron'
 import type { Storage } from '../services/storage'
 import { ChatError, streamChat } from '../services/ai'
 import { buildMessages } from '../services/promptEngine'
+import { log } from '../services/logger'
 
 export interface ChatDeps {
   storage: Storage
@@ -20,6 +21,7 @@ export function registerChatIpc(deps: ChatDeps): void {
       await runChat({ ...deps, signal: ac.signal }, wc, conversationId, content)
     } catch (err) {
       const chatErr = err instanceof ChatError ? err : new ChatError('ERR_API', String(err))
+      log('ERROR', 'chat', `${chatErr.code} ${chatErr.message}`)
       wc.send('chat:error', { conversationId, error: { code: chatErr.code, message: chatErr.message } })
     } finally {
       controllers.delete(conversationId)
@@ -61,10 +63,13 @@ export async function runChat(
   const userMessage = { id: crypto.randomUUID(), role: 'user' as const, content, createdAt: Date.now() }
   await storage.saveMessage(conversationId, userMessage)
 
+  const startedAt = Date.now()
+  log('INFO', 'chat', `send conversation=${conversationId} template=${template.name}`)
   const fullText = await stream(
     { apiKey: config.apiKey, baseUrl: config.baseUrl, model: config.model, messages, signal },
     (delta) => wc.send('chat:delta', { conversationId, delta })
   )
+  log('INFO', 'chat', `done in ${Date.now() - startedAt}ms`)
 
   const assistantMessage = {
     id: crypto.randomUUID(),

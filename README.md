@@ -6,8 +6,10 @@
 
 - 会话管理:新建 / 切换 / 删除对话
 - 流式聊天:OpenAI 兼容 API,回复打字机效果,可中途停止
+- 提示词模板:独立全屏页管理有序条目(role + 内容),`chat_history` / `user_input` 两个固定占位符,发送时按激活模板拼接
 - 设置面板:API Key / Base URL / 模型,配置保存在主进程
-- 本地持久化:会话与配置以 JSON 存储在系统 userData 目录
+- 本地持久化:会话、模板与配置以 JSON 存储在系统 userData 目录
+- 开发日志:主进程与服务端请求日志实时写入 `userData/data/logs/main.log`,`npm run dev` 时自动弹出独立终端窗口显示
 
 ## 技术架构
 

@@ -1,4 +1,5 @@
 import OpenAI from 'openai'
+import { log } from './logger'
 
 export interface ChatRequestMessage {
   // 拼接引擎会生成 system 消息,role 需覆盖三种角色(SDK 类型兼容)
@@ -30,6 +31,8 @@ export async function streamChat(opts: ChatOptions, onDelta: (delta: string) => 
     throw new ChatError('ERR_NO_CONFIG', '未配置 API Key,请先在设置中填写')
   }
   const client = new OpenAI({ apiKey: opts.apiKey, baseURL: opts.baseUrl })
+  const startedAt = Date.now()
+  log('INFO', 'ai', `POST ${opts.baseUrl}/chat/completions model=${opts.model} messages=${opts.messages.length}`)
   try {
     const stream = await client.chat.completions.create(
       {
@@ -48,16 +51,20 @@ export async function streamChat(opts: ChatOptions, onDelta: (delta: string) => 
         onDelta(delta)
       }
     }
+    log('INFO', 'ai', `200 OK in ${Date.now() - startedAt}ms`)
     return full
   } catch (err) {
     if (opts.signal?.aborted) {
+      log('WARN', 'ai', `ERR_CANCELLED in ${Date.now() - startedAt}ms`)
       throw new ChatError('ERR_CANCELLED', '已取消')
     }
     if (err instanceof ChatError) throw err
     const anyErr = err as { status?: number; message?: string }
     if (anyErr.status != null) {
+      log('ERROR', 'ai', `HTTP ${anyErr.status} ${anyErr.message ?? ''} in ${Date.now() - startedAt}ms`)
       throw new ChatError('ERR_API', `API 请求失败(HTTP ${anyErr.status}): ${anyErr.message ?? ''}`)
     }
+    log('ERROR', 'ai', `ERR_NETWORK ${anyErr.message ?? String(err)}`)
     throw new ChatError('ERR_NETWORK', `网络错误: ${anyErr.message ?? String(err)}`)
   }
 }

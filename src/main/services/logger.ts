@@ -51,12 +51,16 @@ export function initLogger(dataDir: string): void {
   logsDir = join(dataDir, 'logs')
   initialized = true
   dirReady = false
-  // 异步加载日志配置(加载前按默认 level 输出);文件缺失/损坏时静默沿用默认
+  // 异步加载日志配置(加载前按默认 level 输出);文件缺失/损坏时落盘默认配置,便于用户查看与手动编辑
   fs.readFile(join(dataDir, 'logConfig.json'), 'utf-8')
     .then((raw) => {
       setLogConfig({ ...DEFAULT_LOG_CONFIG, ...(JSON.parse(raw) as Partial<LogConfig>) })
     })
-    .catch(() => {})
+    .catch(() => {
+      fs.mkdir(dataDir, { recursive: true })
+        .then(() => fs.writeFile(join(dataDir, 'logConfig.json'), JSON.stringify(DEFAULT_LOG_CONFIG, null, 2), 'utf-8'))
+        .catch(() => {})
+    })
 }
 
 function timestamp(): string {

@@ -12,6 +12,8 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  // 等待异步写盘队列与 logConfig.json 生成完成,避免 ENOTEMPTY
+  await new Promise((r) => setTimeout(r, 120))
   await rm(dir, { recursive: true, force: true })
 })
 
@@ -55,6 +57,13 @@ describe('logger', () => {
     log('debug', 'DELETE', '后端', '本地', '删除模板 t1')
     expect(spy).toHaveBeenCalledTimes(1)
     expect(spy.mock.calls[0][0] as string).toMatch(/\[debug\] \[DELETE\] \[后端\] -> \[本地\] 删除模板 t1$/)
+  })
+
+  it('logConfig.json 缺失时 initLogger 自动生成默认配置', async () => {
+    initLogger(dir)
+    await new Promise((r) => setTimeout(r, 80))
+    const raw = await readFile(join(dir, 'logConfig.json'), 'utf-8')
+    expect(JSON.parse(raw)).toEqual({ level: 'info', apiInfo: { accessDetails: true, prompt: true } })
   })
 })
 

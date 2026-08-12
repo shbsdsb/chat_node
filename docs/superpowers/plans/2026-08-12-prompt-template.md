@@ -1188,7 +1188,7 @@ Props 增加 `onOpenTemplates: () => void`,并在「⚙ 设置」按钮后追加
   const [showTemplates, setShowTemplates] = useState(false)
 ```
 
-Sidebar 传参追加 `onOpenTemplates={() => setShowTemplates(true)}`;ChatView 传参追加 `onOpenTemplates={() => setShowTemplates(true)}`;渲染改为:
+Sidebar 传参追加 `onOpenTemplates={() => setShowTemplates(true)}`;渲染改为:
 
 ```tsx
   if (showTemplates) {
@@ -1201,7 +1201,7 @@ Sidebar 传参追加 `onOpenTemplates={() => setShowTemplates(true)}`;ChatView �
   )
 ```
 
-(import `TemplatesView`。)
+(import `TemplatesView`。注意:ChatView 的 `onOpenTemplates` prop 属于 Task 7,本任务不传、不改 ChatView。)
 
 - [ ] **Step 4: 样式 `src/renderer/src/styles.css` 追加**
 

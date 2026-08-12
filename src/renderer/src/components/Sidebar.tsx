@@ -7,9 +7,10 @@ interface Props {
   onNew: () => void
   onDelete: (id: string) => void
   onOpenSettings: () => void
+  onOpenTemplates: () => void
 }
 
-export default function Sidebar({ conversations, currentId, onSelect, onNew, onDelete, onOpenSettings }: Props) {
+export default function Sidebar({ conversations, currentId, onSelect, onNew, onDelete, onOpenSettings, onOpenTemplates }: Props) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
@@ -18,6 +19,9 @@ export default function Sidebar({ conversations, currentId, onSelect, onNew, onD
         </button>
         <button className="settings-btn" onClick={onOpenSettings}>
           ⚙ 设置
+        </button>
+        <button className="settings-btn" onClick={onOpenTemplates}>
+          📋 模板
         </button>
       </div>
       <ul className="conv-list">

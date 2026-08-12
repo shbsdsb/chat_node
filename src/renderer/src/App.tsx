@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import Sidebar from './components/Sidebar'
 import ChatView from './components/ChatView'
 import SettingsModal from './components/SettingsModal'
+import TemplatesView from './components/TemplatesView'
 import type { Conversation, ConversationSummary } from '../../shared/types'
 
 export default function App() {
@@ -11,6 +12,7 @@ export default function App() {
   const [streaming, setStreaming] = useState('')
   const [streamingId, setStreamingId] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
+  const [showTemplates, setShowTemplates] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const streamingRef = useRef<Record<string, string>>({})
   const currentIdRef = useRef<string | null>(null)
@@ -97,6 +99,9 @@ export default function App() {
     if (streamingId) await window.api.cancelChat(streamingId)
   }
 
+  if (showTemplates) {
+    return <TemplatesView onClose={() => setShowTemplates(false)} />
+  }
   return (
     <div className="app">
       <Sidebar
@@ -106,6 +111,7 @@ export default function App() {
         onNew={handleNew}
         onDelete={handleDelete}
         onOpenSettings={() => setShowSettings(true)}
+        onOpenTemplates={() => setShowTemplates(true)}
       />
       <ChatView
         conversation={current}

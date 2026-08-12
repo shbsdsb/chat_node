@@ -71,8 +71,62 @@ describe('storage', () => {
   })
 
   it('saves and loads config', async () => {
-    const cfg = { apiKey: 'sk-test', baseUrl: 'http://localhost:11434/v1', model: 'llama3' }
+    const cfg = { apiKey: 'sk-test', baseUrl: 'http://localhost:11434/v1', model: 'llama3', activeTemplateId: 't1' }
     await storage.saveConfig(cfg)
     expect(await storage.loadConfig()).toEqual(cfg)
+  })
+
+  describe('templates', () => {
+    it('creates template with default order and empty entries', async () => {
+      const t = await storage.createTemplate()
+      expect(t.name).toBe('新模板')
+      expect(t.order).toEqual(['chat_history', 'user_input'])
+      expect(t.entries).toEqual([])
+    })
+
+    it('lists templates sorted by updatedAt desc', async () => {
+      const t1 = await storage.createTemplate()
+      await new Promise((r) => setTimeout(r, 5))
+      const t2 = await storage.createTemplate()
+      await storage.updateTemplate({ ...t1, name: '改名' })
+      const list = await storage.listTemplates()
+      expect(list).toHaveLength(2)
+      expect(list[0].name).toBe('改名')
+      expect(list[1].id).toBe(t2.id)
+    })
+
+    it('gets template by id and null for missing', async () => {
+      const t = await storage.createTemplate()
+      expect((await storage.getTemplate(t.id))?.id).toBe(t.id)
+      expect(await storage.getTemplate('nope')).toBeNull()
+    })
+
+    it('updateTemplate persists full template and bumps updatedAt', async () => {
+      const t = await storage.createTemplate()
+      const next = { ...t, name: '新名字', entries: [{ id: 'e1', role: 'system' as const, content: 'hi', kind: 'text' as const }] }
+      await storage.updateTemplate(next)
+      const got = await storage.getTemplate(t.id)
+      expect(got?.name).toBe('新名字')
+      expect(got?.entries[0].content).toBe('hi')
+      expect(got!.updatedAt).toBeGreaterThanOrEqual(t.updatedAt)
+    })
+
+    it('deletes a template', async () => {
+      const t = await storage.createTemplate()
+      await storage.deleteTemplate(t.id)
+      expect(await storage.getTemplate(t.id)).toBeNull()
+      expect(await storage.listTemplates()).toHaveLength(0)
+    })
+
+    it('loadConfig includes activeTemplateId default null', async () => {
+      const cfg = await storage.loadConfig()
+      expect(cfg.activeTemplateId).toBeNull()
+    })
+
+    it('saveConfig persists activeTemplateId', async () => {
+      const cfg = await storage.loadConfig()
+      await storage.saveConfig({ ...cfg, activeTemplateId: 't1' })
+      expect((await storage.loadConfig()).activeTemplateId).toBe('t1')
+    })
   })
 })

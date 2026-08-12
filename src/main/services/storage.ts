@@ -1,6 +1,7 @@
 import { promises as fs } from 'fs'
 import { join } from 'path'
 import { randomUUID } from 'crypto'
+import type { PromptTemplate, PromptTemplateSummary } from '../../shared/types'
 
 export interface Message {
   id: string
@@ -28,12 +29,14 @@ export interface AppConfig {
   apiKey: string
   baseUrl: string
   model: string
+  activeTemplateId: string | null
 }
 
 export const DEFAULT_CONFIG: AppConfig = {
   apiKey: '',
   baseUrl: 'https://api.openai.com/v1',
-  model: 'gpt-4o-mini'
+  model: 'gpt-4o-mini',
+  activeTemplateId: null
 }
 
 export interface Storage {
@@ -44,6 +47,11 @@ export interface Storage {
   saveMessage(conversationId: string, message: Message): Promise<void>
   loadConfig(): Promise<AppConfig>
   saveConfig(config: AppConfig): Promise<void>
+  listTemplates(): Promise<PromptTemplateSummary[]>
+  createTemplate(): Promise<PromptTemplate>
+  getTemplate(id: string): Promise<PromptTemplate | null>
+  updateTemplate(template: PromptTemplate): Promise<void>
+  deleteTemplate(id: string): Promise<void>
 }
 
 function conversationsDir(dataDir: string): string {
@@ -56,6 +64,14 @@ function conversationPath(dataDir: string, id: string): string {
 
 function configPath(dataDir: string): string {
   return join(dataDir, 'config.json')
+}
+
+function templatesDir(dataDir: string): string {
+  return join(dataDir, 'templates')
+}
+
+function templatePath(dataDir: string, id: string): string {
+  return join(templatesDir(dataDir), `${id}.json`)
 }
 
 export function createStorage(dataDir: string): Storage {
@@ -120,6 +136,58 @@ export function createStorage(dataDir: string): Storage {
     await fs.writeFile(configPath(dataDir), JSON.stringify(config, null, 2), 'utf-8')
   }
 
+  async function listTemplates(): Promise<PromptTemplateSummary[]> {
+    const dir = templatesDir(dataDir)
+    await fs.mkdir(dir, { recursive: true })
+    const files = await fs.readdir(dir)
+    const summaries: PromptTemplateSummary[] = []
+    for (const file of files) {
+      if (!file.endsWith('.json')) continue
+      try {
+        const raw = await fs.readFile(join(dir, file), 'utf-8')
+        const t = JSON.parse(raw) as PromptTemplate
+        summaries.push({ id: t.id, name: t.name, updatedAt: t.updatedAt })
+      } catch {
+        // 跳过损坏文件
+      }
+    }
+    return summaries.sort((a, b) => b.updatedAt - a.updatedAt)
+  }
+
+  async function createTemplate(): Promise<PromptTemplate> {
+    const now = Date.now()
+    const t: PromptTemplate = {
+      id: randomUUID(),
+      name: '新模板',
+      createdAt: now,
+      updatedAt: now,
+      order: ['chat_history', 'user_input'],
+      entries: []
+    }
+    await fs.mkdir(templatesDir(dataDir), { recursive: true })
+    await fs.writeFile(templatePath(dataDir, t.id), JSON.stringify(t, null, 2), 'utf-8')
+    return t
+  }
+
+  async function getTemplate(id: string): Promise<PromptTemplate | null> {
+    try {
+      const raw = await fs.readFile(templatePath(dataDir, id), 'utf-8')
+      return JSON.parse(raw) as PromptTemplate
+    } catch {
+      return null
+    }
+  }
+
+  async function updateTemplate(template: PromptTemplate): Promise<void> {
+    const t = { ...template, updatedAt: Date.now() }
+    await fs.mkdir(templatesDir(dataDir), { recursive: true })
+    await fs.writeFile(templatePath(dataDir, t.id), JSON.stringify(t, null, 2), 'utf-8')
+  }
+
+  async function deleteTemplate(id: string): Promise<void> {
+    await fs.rm(templatePath(dataDir, id), { force: true })
+  }
+
   return {
     listConversations,
     createConversation,
@@ -127,6 +195,11 @@ export function createStorage(dataDir: string): Storage {
     deleteConversation,
     saveMessage,
     loadConfig,
-    saveConfig
+    saveConfig,
+    listTemplates,
+    createTemplate,
+    getTemplate,
+    updateTemplate,
+    deleteTemplate
   }
 }

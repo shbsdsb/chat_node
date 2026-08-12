@@ -50,14 +50,13 @@ export default function App() {
         setStreaming(streamingRef.current[conversationId])
       }
     })
-    const offDone = window.api.onChatDone(async ({ conversationId }) => {
+    const offDone = window.api.onChatDone(({ conversationId }) => {
       delete streamingRef.current[conversationId]
       if (conversationId === currentIdRef.current) {
         setStreaming('')
         setStreamingId(null)
-        setCurrent(await window.api.getConversation(conversationId))
       }
-      refreshList()
+      // 视图与列表刷新由 handleSend 统一负责(sendChat 完成后执行),避免重复请求与重复日志
     })
     const offError = window.api.onChatError(({ conversationId, error: e }) => {
       delete streamingRef.current[conversationId]
@@ -66,7 +65,7 @@ export default function App() {
         setStreamingId(null)
         if (e.code !== 'ERR_CANCELLED') setError(e.message)
       }
-      refreshList()
+      // 列表刷新由 handleSend 统一负责(sendChat 正常 resolve,错误经 chat:error 事件推送)
     })
     return () => {
       offDelta()

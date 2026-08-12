@@ -13,6 +13,7 @@ vi.mock('electron', () => ({
 import { registerConversationIpc } from './conversations'
 import { registerSettingsIpc } from './settings'
 import { registerChatIpc } from './chat'
+import { registerTemplatesIpc } from './templates'
 import type { Storage } from '../services/storage'
 
 function fakeStorage(): Storage {
@@ -23,7 +24,12 @@ function fakeStorage(): Storage {
     deleteConversation: vi.fn(),
     saveMessage: vi.fn(),
     loadConfig: vi.fn(),
-    saveConfig: vi.fn()
+    saveConfig: vi.fn(),
+    listTemplates: vi.fn(),
+    createTemplate: vi.fn(),
+    getTemplate: vi.fn(),
+    updateTemplate: vi.fn(),
+    deleteTemplate: vi.fn()
   } as unknown as Storage
 }
 
@@ -32,6 +38,13 @@ describe('ipc registration', () => {
     registerConversationIpc(fakeStorage())
     registerSettingsIpc(fakeStorage())
     for (const ch of ['conversations:list', 'conversations:create', 'conversations:get', 'conversations:delete', 'settings:get', 'settings:set']) {
+      expect(handlers[ch]).toBeTypeOf('function')
+    }
+  })
+
+  it('registers all template channels', () => {
+    registerTemplatesIpc(fakeStorage())
+    for (const ch of ['templates:list', 'templates:get', 'templates:create', 'templates:update', 'templates:delete', 'templates:setActive', 'templates:getActive']) {
       expect(handlers[ch]).toBeTypeOf('function')
     }
   })

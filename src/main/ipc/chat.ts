@@ -14,6 +14,8 @@ const controllers = new Map<string, AbortController>()
 
 export function registerChatIpc(deps: ChatDeps): void {
   ipcMain.handle('chat:send', async (event, conversationId: string, content: string) => {
+    // 入口日志必须先于一切业务逻辑(读配置/读模板/存消息),便于按时间线排查
+    log('info', 'POST', '前端', '后端', `接收请求 conversation=${conversationId}`)
     const wc = event.sender
     const ac = new AbortController()
     controllers.set(conversationId, ac)
@@ -21,7 +23,7 @@ export function registerChatIpc(deps: ChatDeps): void {
       await runChat({ ...deps, signal: ac.signal }, wc, conversationId, content)
     } catch (err) {
       const chatErr = err instanceof ChatError ? err : new ChatError('ERR_API', String(err))
-      log('500', '后端', '前端', `错误 ${chatErr.code} ${chatErr.message}`)
+      log('info', '500', '后端', '前端', `错误 ${chatErr.code} ${chatErr.message}`)
       wc.send('chat:error', { conversationId, error: { code: chatErr.code, message: chatErr.message } })
     } finally {
       controllers.delete(conversationId)
@@ -29,7 +31,7 @@ export function registerChatIpc(deps: ChatDeps): void {
   })
 
   ipcMain.handle('chat:cancel', (_e, conversationId: string) => {
-    log('POST', '前端', '后端', `取消会话 ${conversationId}`)
+    log('info', 'POST', '前端', '后端', `取消会话 ${conversationId}`)
     controllers.get(conversationId)?.abort()
   })
 }
@@ -65,12 +67,11 @@ export async function runChat(
   await storage.saveMessage(conversationId, userMessage)
 
   const startedAt = Date.now()
-  log('POST', '前端', '后端', `发送消息 conversation=${conversationId} template=${template.name}`)
   const fullText = await stream(
     { apiKey: config.apiKey, baseUrl: config.baseUrl, model: config.model, messages, signal },
     (delta) => wc.send('chat:delta', { conversationId, delta })
   )
-  log('200', '后端', '前端', `回复完成 in ${Date.now() - startedAt}ms`)
+  log('info', '200', '后端', '前端', `回复完成 total=${Date.now() - startedAt}ms`)
 
   const assistantMessage = {
     id: crypto.randomUUID(),

@@ -16,6 +16,7 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const streamingRef = useRef<Record<string, string>>({})
   const currentIdRef = useRef<string | null>(null)
+  const initedRef = useRef(false)
 
   const refreshList = useCallback(async () => {
     setConversations(await window.api.listConversations())
@@ -26,6 +27,9 @@ export default function App() {
   }, [currentId])
 
   useEffect(() => {
+    // React StrictMode 开发模式会双调用 effect,用 ref 去重,避免重复请求与重复日志
+    if (initedRef.current) return
+    initedRef.current = true
     refreshList()
   }, [refreshList])
 

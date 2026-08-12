@@ -21,7 +21,7 @@ export function registerChatIpc(deps: ChatDeps): void {
       await runChat({ ...deps, signal: ac.signal }, wc, conversationId, content)
     } catch (err) {
       const chatErr = err instanceof ChatError ? err : new ChatError('ERR_API', String(err))
-      log('POST', '后端', '前端', `错误 ${chatErr.code} ${chatErr.message}`)
+      log('500', '后端', '前端', `错误 ${chatErr.code} ${chatErr.message}`)
       wc.send('chat:error', { conversationId, error: { code: chatErr.code, message: chatErr.message } })
     } finally {
       controllers.delete(conversationId)
@@ -29,6 +29,7 @@ export function registerChatIpc(deps: ChatDeps): void {
   })
 
   ipcMain.handle('chat:cancel', (_e, conversationId: string) => {
+    log('POST', '前端', '后端', `取消会话 ${conversationId}`)
     controllers.get(conversationId)?.abort()
   })
 }
@@ -69,7 +70,7 @@ export async function runChat(
     { apiKey: config.apiKey, baseUrl: config.baseUrl, model: config.model, messages, signal },
     (delta) => wc.send('chat:delta', { conversationId, delta })
   )
-  log('POST', '后端', '前端', `回复完成 in ${Date.now() - startedAt}ms`)
+  log('200', '后端', '前端', `回复完成 in ${Date.now() - startedAt}ms`)
 
   const assistantMessage = {
     id: crypto.randomUUID(),

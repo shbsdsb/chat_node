@@ -2,6 +2,7 @@ import { promises as fs } from 'fs'
 import { join } from 'path'
 import { randomUUID } from 'crypto'
 import type { PromptTemplate, PromptTemplateSummary } from '../../shared/types'
+import { log } from './logger'
 
 export interface Message {
   id: string
@@ -79,6 +80,7 @@ function templatePath(dataDir: string, id: string): string {
 
 export function createStorage(dataDir: string): Storage {
   async function listConversations(): Promise<ConversationSummary[]> {
+    log('GET', '后端', '本地', '读取会话目录')
     const dir = conversationsDir(dataDir)
     await fs.mkdir(dir, { recursive: true })
     const files = await fs.readdir(dir)
@@ -93,53 +95,73 @@ export function createStorage(dataDir: string): Storage {
         // 跳过损坏文件
       }
     }
-    return summaries.sort((a, b) => b.updatedAt - a.updatedAt)
+    const sorted = summaries.sort((a, b) => b.updatedAt - a.updatedAt)
+    log('200', '本地', '后端', `会话 ${sorted.length} 条`)
+    return sorted
   }
 
   async function createConversation(title = '新对话'): Promise<Conversation> {
+    log('POST', '后端', '本地', '创建会话')
     const now = Date.now()
     const conv: Conversation = { id: randomUUID(), title, createdAt: now, updatedAt: now, messages: [] }
     await fs.mkdir(conversationsDir(dataDir), { recursive: true })
     await fs.writeFile(conversationPath(dataDir, conv.id), JSON.stringify(conv, null, 2), 'utf-8')
+    log('200', '本地', '后端', `会话 ${conv.id}`)
     return conv
   }
 
   async function getConversation(id: string): Promise<Conversation | null> {
+    log('GET', '后端', '本地', `读取会话 ${id}`)
     try {
       const raw = await fs.readFile(conversationPath(dataDir, id), 'utf-8')
+      log('200', '本地', '后端', `会话 ${id}`)
       return JSON.parse(raw) as Conversation
     } catch {
+      log('404', '本地', '后端', `会话不存在 ${id}`)
       return null
     }
   }
 
   async function deleteConversation(id: string): Promise<void> {
+    log('DELETE', '后端', '本地', `删除会话 ${id}`)
     await fs.rm(conversationPath(dataDir, id), { force: true })
+    log('200', '本地', '后端', `已删除 ${id}`)
   }
 
   async function saveMessage(conversationId: string, message: Message): Promise<void> {
+    log('POST', '后端', '本地', `追加消息 ${conversationId}`)
     const conv = await getConversation(conversationId)
-    if (!conv) throw new Error(`conversation not found: ${conversationId}`)
+    if (!conv) {
+      log('500', '本地', '后端', `会话不存在 ${conversationId}`)
+      throw new Error(`conversation not found: ${conversationId}`)
+    }
     conv.messages.push(message)
     conv.updatedAt = Date.now()
     await fs.writeFile(conversationPath(dataDir, conversationId), JSON.stringify(conv, null, 2), 'utf-8')
+    log('200', '本地', '后端', `已保存 ${conversationId}`)
   }
 
   async function loadConfig(): Promise<AppConfig> {
+    log('GET', '后端', '本地', '读取配置')
     try {
       const raw = await fs.readFile(configPath(dataDir), 'utf-8')
+      log('200', '本地', '后端', '配置已加载')
       return { ...DEFAULT_CONFIG, ...(JSON.parse(raw) as Partial<AppConfig>) }
     } catch {
+      log('200', '本地', '后端', '配置不存在,使用默认值')
       return { ...DEFAULT_CONFIG }
     }
   }
 
   async function saveConfig(config: AppConfig): Promise<void> {
+    log('POST', '后端', '本地', '保存配置')
     await fs.mkdir(dataDir, { recursive: true })
     await fs.writeFile(configPath(dataDir), JSON.stringify(config, null, 2), 'utf-8')
+    log('200', '本地', '后端', '配置已保存')
   }
 
   async function listTemplates(): Promise<PromptTemplateSummary[]> {
+    log('GET', '后端', '本地', '读取模板目录')
     const dir = templatesDir(dataDir)
     await fs.mkdir(dir, { recursive: true })
     const files = await fs.readdir(dir)
@@ -154,10 +176,13 @@ export function createStorage(dataDir: string): Storage {
         // 跳过损坏文件
       }
     }
-    return summaries.sort((a, b) => b.updatedAt - a.updatedAt)
+    const sorted = summaries.sort((a, b) => b.updatedAt - a.updatedAt)
+    log('200', '本地', '后端', `模板 ${sorted.length} 个`)
+    return sorted
   }
 
   async function createTemplate(): Promise<PromptTemplate> {
+    log('POST', '后端', '本地', '创建模板')
     const now = Date.now()
     const t: PromptTemplate = {
       id: randomUUID(),
@@ -169,28 +194,36 @@ export function createStorage(dataDir: string): Storage {
     }
     await fs.mkdir(templatesDir(dataDir), { recursive: true })
     await fs.writeFile(templatePath(dataDir, t.id), JSON.stringify(t, null, 2), 'utf-8')
+    log('200', '本地', '后端', `模板 ${t.id}`)
     return t
   }
 
   async function getTemplate(id: string): Promise<PromptTemplate | null> {
+    log('GET', '后端', '本地', `读取模板 ${id}`)
     // 非法 id 在此抛错(不被下方 catch 吞掉),与 deleteTemplate/updateTemplate 行为一致
     const path = templatePath(dataDir, id)
     try {
       const raw = await fs.readFile(path, 'utf-8')
+      log('200', '本地', '后端', `模板 ${id}`)
       return JSON.parse(raw) as PromptTemplate
     } catch {
+      log('404', '本地', '后端', `模板不存在 ${id}`)
       return null
     }
   }
 
   async function updateTemplate(template: PromptTemplate): Promise<void> {
+    log('POST', '后端', '本地', `更新模板 ${template.id}`)
     const t = { ...template, updatedAt: Date.now() }
     await fs.mkdir(templatesDir(dataDir), { recursive: true })
     await fs.writeFile(templatePath(dataDir, t.id), JSON.stringify(t, null, 2), 'utf-8')
+    log('200', '本地', '后端', `已保存 ${t.id}`)
   }
 
   async function deleteTemplate(id: string): Promise<void> {
+    log('DELETE', '后端', '本地', `删除模板 ${id}`)
     await fs.rm(templatePath(dataDir, id), { force: true })
+    log('200', '本地', '后端', `已删除 ${id}`)
   }
 
   return {

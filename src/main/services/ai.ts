@@ -51,20 +51,20 @@ export async function streamChat(opts: ChatOptions, onDelta: (delta: string) => 
         onDelta(delta)
       }
     }
-    log('POST', '外部', '后端', `200 OK in ${Date.now() - startedAt}ms`)
+    log('200', '外部', '后端', `200 OK in ${Date.now() - startedAt}ms`)
     return full
   } catch (err) {
     if (opts.signal?.aborted) {
-      log('POST', '外部', '后端', `已取消 in ${Date.now() - startedAt}ms`)
+      log('0', '外部', '后端', `已取消 in ${Date.now() - startedAt}ms`)
       throw new ChatError('ERR_CANCELLED', '已取消')
     }
     if (err instanceof ChatError) throw err
     const anyErr = err as { status?: number; message?: string }
     if (anyErr.status != null) {
-      log('POST', '外部', '后端', `HTTP ${anyErr.status} ${anyErr.message ?? ''} in ${Date.now() - startedAt}ms`)
+      log(String(anyErr.status), '外部', '后端', `${anyErr.message ?? ''} in ${Date.now() - startedAt}ms`)
       throw new ChatError('ERR_API', `API 请求失败(HTTP ${anyErr.status}): ${anyErr.message ?? ''}`)
     }
-    log('POST', '外部', '后端', `网络错误 ${anyErr.message ?? String(err)}`)
+    log('500', '外部', '后端', `网络错误 ${anyErr.message ?? String(err)}`)
     throw new ChatError('ERR_NETWORK', `网络错误: ${anyErr.message ?? String(err)}`)
   }
 }

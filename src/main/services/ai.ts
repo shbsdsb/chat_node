@@ -15,7 +15,7 @@ export interface ChatOptions {
   signal?: AbortSignal
 }
 
-export type ChatErrorCode = 'ERR_NO_CONFIG' | 'ERR_API' | 'ERR_NETWORK' | 'ERR_CANCELLED' | 'ERR_NO_TEMPLATE' | 'ERR_EMPTY_TEMPLATE' | 'ERR_INVALID_TEMPLATE'
+export type ChatErrorCode = 'ERR_NO_CONFIG' | 'ERR_API' | 'ERR_NETWORK' | 'ERR_CANCELLED' | 'ERR_NO_TEMPLATE' | 'ERR_EMPTY_TEMPLATE' | 'ERR_INVALID_TEMPLATE' | 'ERR_NO_WORLD_BOOK' | 'ERR_INVALID_WORLD_BOOK'
 
 export class ChatError extends Error {
   code: ChatErrorCode

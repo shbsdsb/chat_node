@@ -105,7 +105,7 @@ export default function WorldBooksView({ onClose }: Props) {
       id: genEntryId(),
       name: '新条目',
       address: 'character_before',
-      order: 0,
+      order: book.entries.length, // 追加到末尾,order 取当前条数,与视觉顺序一致
       mode: 'constant',
       triggerKeywords: [],
       excludeKeywords: [],

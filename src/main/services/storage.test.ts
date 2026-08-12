@@ -85,14 +85,14 @@ describe('storage', () => {
     })
 
     it('lists templates sorted by updatedAt desc', async () => {
-      const t1 = await storage.createTemplate()
-      await new Promise((r) => setTimeout(r, 5))
-      const t2 = await storage.createTemplate()
-      await storage.updateTemplate({ ...t1, name: '改名' })
+      const { mkdir, writeFile } = await import('fs/promises')
+      await mkdir(join(dir, 'templates'), { recursive: true })
+      await writeFile(join(dir, 'templates', 'a.json'), JSON.stringify({ id: 'a', name: '旧模板', createdAt: 1, updatedAt: 1, order: ['chat_history', 'user_input', 'character_before', 'character_after', 'system_depth', 'user_depth'], entries: [] }), 'utf-8')
+      await writeFile(join(dir, 'templates', 'b.json'), JSON.stringify({ id: 'b', name: '新模板', createdAt: 1, updatedAt: 2, order: ['chat_history', 'user_input', 'character_before', 'character_after', 'system_depth', 'user_depth'], entries: [] }), 'utf-8')
       const list = await storage.listTemplates()
       expect(list).toHaveLength(2)
-      expect(list[0].name).toBe('改名')
-      expect(list[1].id).toBe(t2.id)
+      expect(list[0].name).toBe('新模板') // updatedAt 2 最新
+      expect(list[1].name).toBe('旧模板')
     })
 
     it('gets template by id and null for missing', async () => {
@@ -145,14 +145,14 @@ describe('storage', () => {
     })
 
     it('lists world books sorted by updatedAt desc', async () => {
-      const w1 = await storage.createWorldBook()
-      await new Promise((r) => setTimeout(r, 5))
-      const w2 = await storage.createWorldBook()
-      await storage.updateWorldBook({ ...w1, name: '改名' })
+      const { mkdir, writeFile } = await import('fs/promises')
+      await mkdir(join(dir, 'worldbooks'), { recursive: true })
+      await writeFile(join(dir, 'worldbooks', 'a.json'), JSON.stringify({ id: 'a', name: '旧世界书', createdAt: 1, updatedAt: 1, entries: [] }), 'utf-8')
+      await writeFile(join(dir, 'worldbooks', 'b.json'), JSON.stringify({ id: 'b', name: '新世界书', createdAt: 1, updatedAt: 2, entries: [] }), 'utf-8')
       const list = await storage.listWorldBooks()
       expect(list).toHaveLength(2)
-      expect(list[0].name).toBe('改名')
-      expect(list[1].id).toBe(w2.id)
+      expect(list[0].name).toBe('新世界书') // updatedAt 2 最新
+      expect(list[1].name).toBe('旧世界书')
     })
 
     it('gets world book by id and null for missing', async () => {

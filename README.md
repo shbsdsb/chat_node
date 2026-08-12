@@ -1,6 +1,6 @@
 # AI Chat App
 
-基于 Electron + React + TypeScript 的 AI 聊天桌面软件骨架。
+基于 Electron + React + TypeScript 的 AI 聊天桌面软件。
 
 ## 功能
 
@@ -13,7 +13,7 @@
 
 ## 技术架构
 
-主进程代理模式:AI 调用与数据存储都在主进程,渲染进程通过 preload 暴露的 `window.api` 白名单调用 IPC,不接触 Node API 与 API Key。
+主进程代理模式:AI 调用、数据存储与提示词拼接都在主进程,渲染进程通过 preload 暴露的 `window.api` 白名单调用 IPC,不接触 Node API 与 API Key。
 
 ## 快速开始
 
@@ -30,6 +30,15 @@ npm run dev
 | DeepSeek | https://api.deepseek.com/v1 | deepseek-chat |
 | Ollama(本地) | http://localhost:11434/v1 | llama3 |
 
+### 提示词模板
+
+1. 点击侧栏「📋 模板」打开模板页;
+2. 「+ 新建模板」创建预设,右栏编辑条目:每条目有 `role`(system/user/assistant)与文本内容,可添加 / 删除 / 上移 / 下移,修改即时保存;
+3. `chat_history`(自动替换为对话历史)与 `user_input`(自动替换为本次输入)是两个固定条目,不可删除、不可改内容,但可移动位置;
+4. 左侧「设为激活」选中生效模板;发送消息时按模板条目顺序拼接成 messages 发给 AI。
+
+未激活模板或模板为空时,发送会被拒绝并提示先到模板页配置。
+
 ## 脚本
 
 | 命令 | 说明 |
@@ -44,13 +53,18 @@ npm run dev
 
 ```
 src/
-├─ main/          # 主进程:窗口、IPC、services(ai / storage)
+├─ main/          # 主进程
+│  ├─ index.ts    # 窗口创建、生命周期、日志初始化
+│  ├─ ipc/        # IPC handler(conversations / settings / chat / templates)
+│  └─ services/   # ai(流式调用) storage(JSON 存储) promptEngine(模板拼接) logger(日志)
 ├─ preload/       # contextBridge 桥与 window.api 类型声明
-└─ renderer/      # React 聊天界面
+├─ renderer/      # React 界面(App / Sidebar / ChatView / SettingsModal / TemplatesView)
+└─ shared/        # 跨进程共享类型与 window.api 接口声明
 ```
 
 ## 已知限制(骨架阶段)
 
 - 不支持 Markdown 渲染 / 代码高亮
+- 模板:不支持变量宏({{user}} 等)、模板导入导出、按会话绑定模板、上下文长度截断
 - 不支持多模型切换、会话搜索、导入导出
 - 未配置打包分发(electron-builder)

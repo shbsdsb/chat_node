@@ -1,11 +1,18 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Api, AppConfig, ChatDeltaPayload, ChatDonePayload, ChatErrorPayload } from '../shared/types'
+import type { Api, AppConfig, ChatDeltaPayload, ChatDonePayload, ChatErrorPayload, PromptTemplate } from '../shared/types'
 
 const api: Api = {
   listConversations: () => ipcRenderer.invoke('conversations:list'),
   createConversation: () => ipcRenderer.invoke('conversations:create'),
   getConversation: (id: string) => ipcRenderer.invoke('conversations:get', id),
   deleteConversation: (id: string) => ipcRenderer.invoke('conversations:delete', id),
+  listTemplates: () => ipcRenderer.invoke('templates:list'),
+  getTemplate: (id: string) => ipcRenderer.invoke('templates:get', id),
+  createTemplate: () => ipcRenderer.invoke('templates:create'),
+  updateTemplate: (template: PromptTemplate) => ipcRenderer.invoke('templates:update', template),
+  deleteTemplate: (id: string) => ipcRenderer.invoke('templates:delete', id),
+  setActiveTemplate: (id: string | null) => ipcRenderer.invoke('templates:setActive', id),
+  getActiveTemplate: () => ipcRenderer.invoke('templates:getActive'),
   sendChat: (conversationId: string, content: string) => ipcRenderer.invoke('chat:send', conversationId, content),
   cancelChat: (conversationId: string) => ipcRenderer.invoke('chat:cancel', conversationId),
   getSettings: () => ipcRenderer.invoke('settings:get'),

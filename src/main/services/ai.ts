@@ -1,7 +1,8 @@
 import OpenAI from 'openai'
 
 export interface ChatRequestMessage {
-  role: 'user' | 'assistant'
+  // 拼接引擎会生成 system 消息,role 需覆盖三种角色(SDK 类型兼容)
+  role: 'system' | 'user' | 'assistant'
   content: string
 }
 
@@ -13,7 +14,7 @@ export interface ChatOptions {
   signal?: AbortSignal
 }
 
-export type ChatErrorCode = 'ERR_NO_CONFIG' | 'ERR_API' | 'ERR_NETWORK' | 'ERR_CANCELLED'
+export type ChatErrorCode = 'ERR_NO_CONFIG' | 'ERR_API' | 'ERR_NETWORK' | 'ERR_CANCELLED' | 'ERR_NO_TEMPLATE' | 'ERR_EMPTY_TEMPLATE' | 'ERR_INVALID_TEMPLATE'
 
 export class ChatError extends Error {
   code: ChatErrorCode

@@ -46,11 +46,45 @@ export interface ChatErrorPayload {
   error: { code: string; message: string }
 }
 
+export type PromptRole = 'system' | 'user' | 'assistant'
+
+export interface PromptEntry {
+  id: string            // 文本条目唯一 id
+  role: PromptRole
+  content: string
+  kind: 'text'
+}
+
+export type FixedEntryId = 'chat_history' | 'user_input'
+
+export interface PromptTemplate {
+  id: string
+  name: string
+  createdAt: number
+  updatedAt: number
+  // 有序引用:文本条目以 id 引用 entries,固定条目以 FixedEntryId 出现
+  order: (string | FixedEntryId)[]
+  entries: PromptEntry[]
+}
+
+export interface PromptTemplateSummary {
+  id: string
+  name: string
+  updatedAt: number
+}
+
 export interface Api {
   listConversations(): Promise<ConversationSummary[]>
   createConversation(): Promise<Conversation>
   getConversation(id: string): Promise<Conversation | null>
   deleteConversation(id: string): Promise<void>
+  listTemplates(): Promise<PromptTemplateSummary[]>
+  getTemplate(id: string): Promise<PromptTemplate | null>
+  createTemplate(): Promise<PromptTemplate>
+  updateTemplate(template: PromptTemplate): Promise<void>
+  deleteTemplate(id: string): Promise<void>
+  setActiveTemplate(id: string | null): Promise<void>
+  getActiveTemplate(): Promise<string | null>
   sendChat(conversationId: string, content: string): Promise<void>
   cancelChat(conversationId: string): Promise<void>
   getSettings(): Promise<AppConfig>

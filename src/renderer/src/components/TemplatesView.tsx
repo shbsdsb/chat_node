@@ -187,9 +187,10 @@ export default function TemplatesView({ onClose }: Props) {
             <div className="tpl-entries">
               {template.order.map((item, index) => {
                 if (FIXED_IDS.includes(item as FixedEntryId)) {
+                  const fixedId = item as FixedEntryId
                   return (
-                    <div key={item} className="entry-row entry-fixed">
-                      <span className="entry-fixed-label">{FIXED_LABELS[item]}</span>
+                    <div key={fixedId} className="entry-row entry-fixed">
+                      <span className="entry-fixed-label">{FIXED_LABELS[fixedId]}</span>
                       <div className="entry-actions">
                         <button onClick={() => moveItem(index, -1)} disabled={index === 0}>↑</button>
                         <button onClick={() => moveItem(index, 1)} disabled={index === template.order.length - 1}>↓</button>

@@ -40,7 +40,8 @@ export async function streamChat(opts: ChatOptions, onDelta: (delta: string) => 
   }
   if (cfg.apiInfo.prompt) {
     for (const m of opts.messages) {
-      log('debug', 'POST', '后端', '外部', `[${m.role}] ${m.content}`)
+      // info 级:prompt 开关独立于日志 Level 生效(若用 debug 会被默认 info 过滤,提示词不可见)
+      log('info', 'POST', '后端', '外部', `[${m.role}] ${m.content}`)
     }
   }
   try {

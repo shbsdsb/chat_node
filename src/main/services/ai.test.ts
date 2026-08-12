@@ -88,8 +88,9 @@ describe('streamChat apiInfo 日志开关', () => {
     expect(lines.some((l) => l.includes('https://api.openai.com/v1') || l.includes('gpt-4o-mini'))).toBe(false)
   })
 
-  it('prompt=true 时输出组合后的 messages', async () => {
-    setLogConfig({ level: 'debug', apiInfo: { accessDetails: true, prompt: true } })
+  it('prompt=true 时输出组合后的 messages(默认 info 级别下也可见)', async () => {
+    // 使用默认 info 级别:验证 prompt 开关独立于 Level 生效(回归测试,曾因 debug 级被 info 过滤)
+    setLogConfig({ level: 'info', apiInfo: { accessDetails: true, prompt: true } })
     mockCreate.mockResolvedValue(fakeStream(['ok']))
     await streamChat(opts, () => {})
     const lines: string[] = spy.mock.calls.map((c: unknown[]) => c[0] as string)

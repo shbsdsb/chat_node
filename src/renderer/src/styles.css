@@ -275,6 +275,24 @@ body {
   color: #fff;
 }
 
+.modal-section {
+  border-top: 1px solid #e5e6eb;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal-section h3 {
+  font-size: 14px;
+}
+
+.modal label.modal-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
 .templates-page {
   display: flex;
   height: 100%;

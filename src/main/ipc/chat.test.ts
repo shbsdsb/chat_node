@@ -160,7 +160,7 @@ describe('runChat', () => {
       getWorldBook: vi.fn().mockResolvedValue(wb),
       getConversation: vi.fn().mockResolvedValue(conv)
     })
-    const stream = vi.fn(async () => '回复')
+    const stream = vi.fn(async (_o: unknown) => '回复')
     await runChat({ storage, stream: stream as never }, fakeWc() as never, 'c1', 'hello')
     const streamArg = stream.mock.calls[0][0] as { messages: { role: string; content: string }[] }
     expect(streamArg.messages[0]).toEqual({ role: 'system', content: '伊甸城' })

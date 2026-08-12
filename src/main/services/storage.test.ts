@@ -71,7 +71,7 @@ describe('storage', () => {
   })
 
   it('saves and loads config', async () => {
-    const cfg = { apiKey: 'sk-test', baseUrl: 'http://localhost:11434/v1', model: 'llama3', activeTemplateId: 't1' }
+    const cfg = { apiKey: 'sk-test', baseUrl: 'http://localhost:11434/v1', model: 'llama3', activeTemplateId: 't1', activeWorldBookId: null }
     await storage.saveConfig(cfg)
     expect(await storage.loadConfig()).toEqual(cfg)
   })
@@ -80,19 +80,19 @@ describe('storage', () => {
     it('creates template with default order and empty entries', async () => {
       const t = await storage.createTemplate()
       expect(t.name).toBe('新模板')
-      expect(t.order).toEqual(['chat_history', 'user_input'])
+      expect(t.order).toEqual(['chat_history', 'user_input', 'character_before', 'character_after', 'system_depth', 'user_depth'])
       expect(t.entries).toEqual([])
     })
 
     it('lists templates sorted by updatedAt desc', async () => {
-      const t1 = await storage.createTemplate()
-      await new Promise((r) => setTimeout(r, 5))
-      const t2 = await storage.createTemplate()
-      await storage.updateTemplate({ ...t1, name: '改名' })
+      const { mkdir, writeFile } = await import('fs/promises')
+      await mkdir(join(dir, 'templates'), { recursive: true })
+      await writeFile(join(dir, 'templates', 'a.json'), JSON.stringify({ id: 'a', name: '旧模板', createdAt: 1, updatedAt: 1, order: ['chat_history', 'user_input', 'character_before', 'character_after', 'system_depth', 'user_depth'], entries: [] }), 'utf-8')
+      await writeFile(join(dir, 'templates', 'b.json'), JSON.stringify({ id: 'b', name: '新模板', createdAt: 1, updatedAt: 2, order: ['chat_history', 'user_input', 'character_before', 'character_after', 'system_depth', 'user_depth'], entries: [] }), 'utf-8')
       const list = await storage.listTemplates()
       expect(list).toHaveLength(2)
-      expect(list[0].name).toBe('改名')
-      expect(list[1].id).toBe(t2.id)
+      expect(list[0].name).toBe('新模板') // updatedAt 2 最新
+      expect(list[1].name).toBe('旧模板')
     })
 
     it('gets template by id and null for missing', async () => {
@@ -118,9 +118,10 @@ describe('storage', () => {
       expect(await storage.listTemplates()).toHaveLength(0)
     })
 
-    it('loadConfig includes activeTemplateId default null', async () => {
+    it('loadConfig includes activeTemplateId and activeWorldBookId default null', async () => {
       const cfg = await storage.loadConfig()
       expect(cfg.activeTemplateId).toBeNull()
+      expect(cfg.activeWorldBookId).toBeNull()
     })
 
     it('rejects template ids with path separators or traversal', async () => {
@@ -134,5 +135,78 @@ describe('storage', () => {
       await storage.saveConfig({ ...cfg, activeTemplateId: 't1' })
       expect((await storage.loadConfig()).activeTemplateId).toBe('t1')
     })
+  })
+
+  describe('worldbooks', () => {
+    it('creates world book with default name and empty entries', async () => {
+      const wb = await storage.createWorldBook()
+      expect(wb.name).toBe('新世界书')
+      expect(wb.entries).toEqual([])
+    })
+
+    it('lists world books sorted by updatedAt desc', async () => {
+      const { mkdir, writeFile } = await import('fs/promises')
+      await mkdir(join(dir, 'worldbooks'), { recursive: true })
+      await writeFile(join(dir, 'worldbooks', 'a.json'), JSON.stringify({ id: 'a', name: '旧世界书', createdAt: 1, updatedAt: 1, entries: [] }), 'utf-8')
+      await writeFile(join(dir, 'worldbooks', 'b.json'), JSON.stringify({ id: 'b', name: '新世界书', createdAt: 1, updatedAt: 2, entries: [] }), 'utf-8')
+      const list = await storage.listWorldBooks()
+      expect(list).toHaveLength(2)
+      expect(list[0].name).toBe('新世界书') // updatedAt 2 最新
+      expect(list[1].name).toBe('旧世界书')
+    })
+
+    it('gets world book by id and null for missing', async () => {
+      const wb = await storage.createWorldBook()
+      expect((await storage.getWorldBook(wb.id))?.id).toBe(wb.id)
+      expect(await storage.getWorldBook('nope')).toBeNull()
+    })
+
+    it('updateWorldBook persists entries and bumps updatedAt', async () => {
+      const wb = await storage.createWorldBook()
+      const next = {
+        ...wb,
+        entries: [{ id: 'e1', name: '城市', address: 'system_depth' as const, order: 0, mode: 'constant' as const, triggerKeywords: [], excludeKeywords: [], content: 'hi' }]
+      }
+      await storage.updateWorldBook(next)
+      const got = await storage.getWorldBook(wb.id)
+      expect(got?.entries[0].content).toBe('hi')
+      expect(got!.updatedAt).toBeGreaterThanOrEqual(wb.updatedAt)
+    })
+
+    it('deletes a world book', async () => {
+      const wb = await storage.createWorldBook()
+      await storage.deleteWorldBook(wb.id)
+      expect(await storage.getWorldBook(wb.id)).toBeNull()
+      expect(await storage.listWorldBooks()).toHaveLength(0)
+    })
+
+    it('rejects world book ids with path separators or traversal', async () => {
+      await expect(storage.getWorldBook('../config')).rejects.toThrow()
+      await expect(storage.getWorldBook('a/b')).rejects.toThrow()
+      await expect(storage.deleteWorldBook('..\\x')).rejects.toThrow()
+    })
+  })
+
+  describe('logConfig', () => {
+    it('loadLogConfig returns DEFAULT_LOG_CONFIG when file missing', async () => {
+      expect(await storage.loadLogConfig()).toEqual({ level: 'info', apiInfo: { accessDetails: true, prompt: true } })
+    })
+
+    it('saves and loads logConfig', async () => {
+      const cfg = { level: 'debug' as const, apiInfo: { accessDetails: false, prompt: false } }
+      await storage.saveLogConfig(cfg)
+      expect(await storage.loadLogConfig()).toEqual(cfg)
+    })
+  })
+
+  it('旧模板读取时自动补齐地址固定条目', async () => {
+    // 手工写入一个旧格式模板文件(order 仅含 chat_history/user_input)
+    const { mkdir, writeFile } = await import('fs/promises')
+    const t = { id: 'old', name: '旧模板', createdAt: 1, updatedAt: 1, order: ['chat_history', 'user_input'], entries: [] }
+    await mkdir(join(dir, 'templates'), { recursive: true })
+    await writeFile(join(dir, 'templates', 'old.json'), JSON.stringify(t), 'utf-8')
+    const got = await storage.getTemplate('old')
+    expect(got?.order).toContain('system_depth')
+    expect(got?.order).toContain('character_before')
   })
 })

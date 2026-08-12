@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Api, AppConfig, ChatDeltaPayload, ChatDonePayload, ChatErrorPayload, PromptTemplate } from '../shared/types'
+import type { Api, AppConfig, ChatDeltaPayload, ChatDonePayload, ChatErrorPayload, LogConfig, PromptTemplate, WorldBook } from '../shared/types'
 
 const api: Api = {
   listConversations: () => ipcRenderer.invoke('conversations:list'),
@@ -13,6 +13,15 @@ const api: Api = {
   deleteTemplate: (id: string) => ipcRenderer.invoke('templates:delete', id),
   setActiveTemplate: (id: string | null) => ipcRenderer.invoke('templates:setActive', id),
   getActiveTemplate: () => ipcRenderer.invoke('templates:getActive'),
+  listWorldBooks: () => ipcRenderer.invoke('worldbooks:list'),
+  getWorldBook: (id: string) => ipcRenderer.invoke('worldbooks:get', id),
+  createWorldBook: () => ipcRenderer.invoke('worldbooks:create'),
+  updateWorldBook: (worldBook: WorldBook) => ipcRenderer.invoke('worldbooks:update', worldBook),
+  deleteWorldBook: (id: string) => ipcRenderer.invoke('worldbooks:delete', id),
+  setActiveWorldBook: (id: string | null) => ipcRenderer.invoke('worldbooks:setActive', id),
+  getActiveWorldBook: () => ipcRenderer.invoke('worldbooks:getActive'),
+  getLogConfig: () => ipcRenderer.invoke('logConfig:get'),
+  saveLogConfig: (config: LogConfig) => ipcRenderer.invoke('logConfig:save', config),
   sendChat: (conversationId: string, content: string) => ipcRenderer.invoke('chat:send', conversationId, content),
   cancelChat: (conversationId: string) => ipcRenderer.invoke('chat:cancel', conversationId),
   getSettings: () => ipcRenderer.invoke('settings:get'),

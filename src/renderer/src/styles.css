@@ -275,6 +275,24 @@ body {
   color: #fff;
 }
 
+.modal-section {
+  border-top: 1px solid #e5e6eb;
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.modal-section h3 {
+  font-size: 14px;
+}
+
+.modal label.modal-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
 .templates-page {
   display: flex;
   height: 100%;
@@ -469,4 +487,82 @@ body {
   padding: 8px 16px;
   cursor: pointer;
   font-size: 14px;
+}
+
+.wb-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #e5e6eb;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.wb-entry-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.wb-name-input {
+  flex: 1;
+  border: 1px solid #d6d8dc;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+.wb-entry-head select {
+  border: 1px solid #d6d8dc;
+  border-radius: 6px;
+  padding: 6px;
+  font-size: 13px;
+}
+
+.wb-mode {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.wb-order {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.wb-order input {
+  width: 56px;
+  border: 1px solid #d6d8dc;
+  border-radius: 6px;
+  padding: 6px;
+  font-size: 13px;
+}
+
+.wb-keywords {
+  display: flex;
+  gap: 8px;
+}
+
+.wb-kw-input {
+  flex: 1;
+  border: 1px solid #d6d8dc;
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+
+.wb-content {
+  min-height: 72px;
+  border: 1px solid #d6d8dc;
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  resize: vertical;
 }

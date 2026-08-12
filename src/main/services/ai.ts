@@ -1,5 +1,5 @@
 import OpenAI from 'openai'
-import { log } from './logger'
+import { getLogConfig, log, logBlock } from './logger'
 
 export interface ChatRequestMessage {
   // 拼接引擎会生成 system 消息,role 需覆盖三种角色(SDK 类型兼容)
@@ -15,7 +15,7 @@ export interface ChatOptions {
   signal?: AbortSignal
 }
 
-export type ChatErrorCode = 'ERR_NO_CONFIG' | 'ERR_API' | 'ERR_NETWORK' | 'ERR_CANCELLED' | 'ERR_NO_TEMPLATE' | 'ERR_EMPTY_TEMPLATE' | 'ERR_INVALID_TEMPLATE'
+export type ChatErrorCode = 'ERR_NO_CONFIG' | 'ERR_API' | 'ERR_NETWORK' | 'ERR_CANCELLED' | 'ERR_NO_TEMPLATE' | 'ERR_EMPTY_TEMPLATE' | 'ERR_INVALID_TEMPLATE' | 'ERR_NO_WORLD_BOOK' | 'ERR_INVALID_WORLD_BOOK'
 
 export class ChatError extends Error {
   code: ChatErrorCode
@@ -32,7 +32,26 @@ export async function streamChat(opts: ChatOptions, onDelta: (delta: string) => 
   }
   const client = new OpenAI({ apiKey: opts.apiKey, baseURL: opts.baseUrl })
   const startedAt = Date.now()
-  log('info', 'POST', '后端', '外部', `${opts.baseUrl}/chat/completions model=${opts.model} messages=${opts.messages.length}`)
+  const cfg = getLogConfig()
+  if (cfg.apiInfo.accessDetails) {
+    log('info', 'POST', '后端', '外部', `${opts.baseUrl}/chat/completions model=${opts.model} messages=${opts.messages.length}`)
+  } else {
+    log('info', 'POST', '后端', '外部', `chat/completions messages=${opts.messages.length}`)
+  }
+  if (cfg.apiInfo.prompt) {
+    // 组合提示词以干净多行 JSON 块输出(无每行日志前缀,content 按真实换行分行);role 着色,信息级不受 Level 过滤
+    logBlock('Chat Completion request: { "messages": [', 'yellow')
+    for (const m of opts.messages) {
+      const roleColor = m.role === 'system' ? 'brightCyan' : m.role === 'assistant' ? 'yellow' : 'green'
+      logBlock(`  { "role": "${m.role}", "content": `, roleColor)
+      const contentLines = m.content.split('\n')
+      for (const line of contentLines) {
+        logBlock(`    ${JSON.stringify(line)}`, roleColor)
+      }
+      logBlock('  },', roleColor)
+    }
+    logBlock('] }', 'yellow')
+  }
   try {
     const stream = await client.chat.completions.create(
       {

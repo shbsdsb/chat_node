@@ -7,8 +7,14 @@ interface Props {
 
 const FIXED_LABELS: Record<FixedEntryId, string> = {
   chat_history: 'chat_history(自动替换为对话历史)',
-  user_input: 'user_input(自动替换为本次输入)'
+  user_input: 'user_input(自动替换为本次输入)',
+  character_before: 'character_before(插入角色定义前的世界书条目)',
+  character_after: 'character_after(插入角色定义后的世界书条目)',
+  system_depth: 'system_depth(插入系统深度的世界书条目)',
+  user_depth: 'user_depth(插入用户深度的世界书条目)'
 }
+
+const FIXED_IDS: FixedEntryId[] = ['chat_history', 'user_input', 'character_before', 'character_after', 'system_depth', 'user_depth']
 
 const ROLE_LABELS: Record<PromptEntry['role'], string> = {
   system: 'system',
@@ -180,10 +186,11 @@ export default function TemplatesView({ onClose }: Props) {
             {error && <div className="msg error">{error}</div>}
             <div className="tpl-entries">
               {template.order.map((item, index) => {
-                if (item === 'chat_history' || item === 'user_input') {
+                if (FIXED_IDS.includes(item as FixedEntryId)) {
+                  const fixedId = item as FixedEntryId
                   return (
-                    <div key={item} className="entry-row entry-fixed">
-                      <span className="entry-fixed-label">{FIXED_LABELS[item]}</span>
+                    <div key={fixedId} className="entry-row entry-fixed">
+                      <span className="entry-fixed-label">{FIXED_LABELS[fixedId]}</span>
                       <div className="entry-actions">
                         <button onClick={() => moveItem(index, -1)} disabled={index === 0}>↑</button>
                         <button onClick={() => moveItem(index, 1)} disabled={index === template.order.length - 1}>↓</button>

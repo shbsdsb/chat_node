@@ -19,7 +19,7 @@
 ## Architecture
 
 - `src/main/services/ai.ts` — `streamChat` 流式调用 OpenAI 兼容 API;导出 `ChatError` 与 `ChatErrorCode`(统一错误类型)
-- `src/main/services/storage.ts` — JSON 文件存储:会话 `userData/data/conversations/`、模板 `userData/data/templates/`、配置 `userData/data/config.json`;导出 `Storage` 接口与 `DEFAULT_CONFIG`
+- `src/main/services/storage.ts` — JSON 文件存储:会话 `user_data/conversations/`、模板 `user_data/templates/`、世界书 `user_data/worldbooks/`、配置 `user_data/config.json`;导出 `Storage` 接口与 `DEFAULT_CONFIG`(数据根目录 `user_data/` 在应用目录内,见 `config.ts`)
 - `src/main/services/promptEngine.ts` — 纯函数:`buildMessages(template, history, userInput)` 按 order 拼接 messages;`validateTemplate` 校验(固定条目各恰一次)
 - `src/main/services/logger.ts` — `命令.md` 格式日志;`initLogger(dataDir)` 后生效,未初始化时 `log()` 完全静默
 - `src/main/ipc/` — `chat.ts` 的 `runChat`(加载激活模板 → buildMessages → streamChat → 落盘);`templates.ts` 模板 CRUD/激活

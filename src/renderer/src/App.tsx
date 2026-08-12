@@ -3,6 +3,7 @@ import Sidebar from './components/Sidebar'
 import ChatView from './components/ChatView'
 import SettingsModal from './components/SettingsModal'
 import TemplatesView from './components/TemplatesView'
+import WorldBooksView from './components/WorldBooksView'
 import type { Conversation, ConversationSummary } from '../../shared/types'
 
 export default function App() {
@@ -13,6 +14,7 @@ export default function App() {
   const [streamingId, setStreamingId] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const [showTemplates, setShowTemplates] = useState(false)
+  const [showWorldBooks, setShowWorldBooks] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const streamingRef = useRef<Record<string, string>>({})
   const currentIdRef = useRef<string | null>(null)
@@ -105,6 +107,9 @@ export default function App() {
   if (showTemplates) {
     return <TemplatesView onClose={() => setShowTemplates(false)} />
   }
+  if (showWorldBooks) {
+    return <WorldBooksView onClose={() => setShowWorldBooks(false)} />
+  }
   return (
     <div className="app">
       <Sidebar
@@ -115,6 +120,7 @@ export default function App() {
         onDelete={handleDelete}
         onOpenSettings={() => setShowSettings(true)}
         onOpenTemplates={() => setShowTemplates(true)}
+        onOpenWorldBooks={() => setShowWorldBooks(true)}
       />
       <ChatView
         conversation={current}
@@ -125,6 +131,7 @@ export default function App() {
         onStop={handleStop}
         onOpenSettings={() => setShowSettings(true)}
         onOpenTemplates={() => setShowTemplates(true)}
+        onOpenWorldBooks={() => setShowWorldBooks(true)}
       />
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </div>

@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtemp, rm } from 'fs/promises'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChatError, streamChat } from './ai'
+import { initLogger, setLogConfig } from './logger'
 
 const { mockCreate } = vi.hoisted(() => ({ mockCreate: vi.fn() }))
 
@@ -57,5 +61,46 @@ describe('streamChat', () => {
     await expect(streamChat({ ...opts, signal: ac.signal }, () => {})).rejects.toMatchObject({
       code: 'ERR_CANCELLED'
     })
+  })
+})
+
+describe('streamChat apiInfo 日志开关', () => {
+  let dir: string
+  let spy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'ai-log-'))
+    spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    initLogger(dir)
+  })
+
+  afterEach(async () => {
+    spy.mockRestore()
+    await new Promise((r) => setTimeout(r, 80)) // 等待异步写盘队列完成后再清理
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('accessDetails=false 时不输出端点/model', async () => {
+    setLogConfig({ level: 'debug', apiInfo: { accessDetails: false, prompt: false } })
+    mockCreate.mockResolvedValue(fakeStream(['ok']))
+    await streamChat(opts, () => {})
+    const lines: string[] = spy.mock.calls.map((c: unknown[]) => c[0] as string)
+    expect(lines.some((l) => l.includes('https://api.openai.com/v1') || l.includes('gpt-4o-mini'))).toBe(false)
+  })
+
+  it('prompt=true 时以干净多行 JSON 块输出组合提示词(无日志前缀、按 role 着色)', async () => {
+    // 使用默认 info 级别:验证 prompt 开关独立于 Level 生效(回归测试,曾因 debug 级被 info 过滤)
+    setLogConfig({ level: 'info', apiInfo: { accessDetails: true, prompt: true } })
+    mockCreate.mockResolvedValue(fakeStream(['ok']))
+    await streamChat(opts, () => {})
+    const lines: string[] = spy.mock.calls.map((c: unknown[]) => c[0] as string)
+    // 头尾结构行(青色)与每条消息 JSON(user role → 绿色 ANSI 码)
+    expect(lines.some((l) => l.includes('Chat Completion request: { "messages": ['))).toBe(true)
+    expect(lines.some((l) => l.includes('] }'))).toBe(true)
+    expect(lines.some((l) => l.includes('\x1b[32m') && l.includes('"role": "user"'))).toBe(true)
+    // 多行 content:每行独立 JSON 字符串(JSON.stringify(line) 保留真实换行分行)
+    expect(lines.some((l) => l.includes('"你好"'))).toBe(true)
+    // 无每行日志前缀:prompt 内容行不带 [时间戳] [info] 前缀(颜色码后直接是 { "role")
+    expect(lines.some((l) => l.includes('{ "role": "user"') && !l.includes('] [info'))).toBe(true)
   })
 })

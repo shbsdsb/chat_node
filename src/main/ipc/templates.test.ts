@@ -36,7 +36,7 @@ const validTemplate = {
   name: '角色',
   createdAt: 1,
   updatedAt: 1,
-  order: ['chat_history', 'user_input'],
+  order: ['chat_history', 'user_input', 'character_before', 'character_after', 'system_depth', 'user_depth'],
   entries: []
 }
 

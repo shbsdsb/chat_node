@@ -14,6 +14,7 @@ import { registerConversationIpc } from './conversations'
 import { registerSettingsIpc } from './settings'
 import { registerChatIpc } from './chat'
 import { registerTemplatesIpc } from './templates'
+import { registerWorldBooksIpc } from './worldbooks'
 import type { Storage } from '../services/storage'
 
 function fakeStorage(): Storage {
@@ -29,7 +30,14 @@ function fakeStorage(): Storage {
     createTemplate: vi.fn(),
     getTemplate: vi.fn(),
     updateTemplate: vi.fn(),
-    deleteTemplate: vi.fn()
+    deleteTemplate: vi.fn(),
+    listWorldBooks: vi.fn(),
+    createWorldBook: vi.fn(),
+    getWorldBook: vi.fn(),
+    updateWorldBook: vi.fn(),
+    deleteWorldBook: vi.fn(),
+    loadLogConfig: vi.fn(),
+    saveLogConfig: vi.fn()
   } as unknown as Storage
 }
 
@@ -47,6 +55,19 @@ describe('ipc registration', () => {
     for (const ch of ['templates:list', 'templates:get', 'templates:create', 'templates:update', 'templates:delete', 'templates:setActive', 'templates:getActive']) {
       expect(handlers[ch]).toBeTypeOf('function')
     }
+  })
+
+  it('registers all worldbook channels', () => {
+    registerWorldBooksIpc(fakeStorage())
+    for (const ch of ['worldbooks:list', 'worldbooks:get', 'worldbooks:create', 'worldbooks:update', 'worldbooks:delete', 'worldbooks:setActive', 'worldbooks:getActive']) {
+      expect(handlers[ch]).toBeTypeOf('function')
+    }
+  })
+
+  it('registers all logConfig channels', () => {
+    registerSettingsIpc(fakeStorage())
+    expect(handlers['logConfig:get']).toBeTypeOf('function')
+    expect(handlers['logConfig:save']).toBeTypeOf('function')
   })
 
   it('registers chat:send and chat:cancel channels', () => {

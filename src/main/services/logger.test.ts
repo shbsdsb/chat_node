@@ -65,6 +65,23 @@ describe('logger', () => {
     const raw = await readFile(join(dir, 'logConfig.json'), 'utf-8')
     expect(JSON.parse(raw)).toEqual({ level: 'info', apiInfo: { accessDetails: true, prompt: true } })
   })
+
+  it('color 参数:console 输出带 ANSI 色,写盘为纯文本', async () => {
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    initLogger(dir)
+    setLogConfig({ level: 'debug', apiInfo: { accessDetails: true, prompt: true } })
+    log('info', 'POST', '后端', '外部', '{"role":"user","content":"hi"},', 'green')
+    await new Promise((r) => setTimeout(r, 80))
+    // console 输出:整行被绿色 ANSI 包裹
+    const consoleLine = spy.mock.calls[0][0] as string
+    expect(consoleLine.startsWith('\x1b[32m')).toBe(true)
+    expect(consoleLine.endsWith('\x1b[0m')).toBe(true)
+    expect(consoleLine).toContain('{"role":"user","content":"hi"},')
+    // 写盘文件:无 ANSI 转义码
+    const fileContent = await readFile(join(dir, 'logs', 'main.log'), 'utf-8')
+    expect(fileContent).not.toContain('\x1b[')
+    expect(fileContent).toContain('{"role":"user","content":"hi"},')
+  })
 })
 
 describe('logger level filter', () => {

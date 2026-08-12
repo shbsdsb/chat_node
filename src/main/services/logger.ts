@@ -89,6 +89,16 @@ function enqueue(line: string): void {
     .catch(() => {})
 }
 
+// 终端 ANSI 前景色(写盘始终为纯文本,颜色仅作用于 console 输出)
+const ANSI_COLORS: Record<string, string> = {
+  blue: '\x1b[34m',
+  green: '\x1b[32m',
+  yellow: '\x1b[33m',
+  cyan: '\x1b[36m',
+  red: '\x1b[31m'
+}
+const ANSI_RESET = '\x1b[0m'
+
 /**
  * 记录一条日志;低于配置 level 的日志被过滤(不打印不写盘)。
  * @param level debug/info/warn/error/fatal(5 级,数字越大越重要)
@@ -96,11 +106,16 @@ function enqueue(line: string): void {
  * @param source 来源端点:前端 / 后端 / 外部 / 本地
  * @param target 目标端点:前端 / 后端 / 外部 / 本地
  * @param message 详情
+ * @param color 可选终端颜色(blue/green/yellow/cyan/red);仅 console 着色,写盘始终纯文本
  */
-export function log(level: LogLevel, methodOrStatus: string, source: Endpoint, target: Endpoint, message: string): void {
+export function log(level: LogLevel, methodOrStatus: string, source: Endpoint, target: Endpoint, message: string, color?: string): void {
   if (!initialized) return
   if (LEVEL_ORDER[level] < LEVEL_ORDER[logConfig.level]) return
   const line = format(level, methodOrStatus, source, target, message)
-  console.log(line)
+  if (color && ANSI_COLORS[color]) {
+    console.log(`${ANSI_COLORS[color]}${line}${ANSI_RESET}`)
+  } else {
+    console.log(line)
+  }
   enqueue(line)
 }

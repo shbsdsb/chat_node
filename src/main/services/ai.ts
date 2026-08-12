@@ -39,10 +39,14 @@ export async function streamChat(opts: ChatOptions, onDelta: (delta: string) => 
     log('info', 'POST', '后端', '外部', `chat/completions messages=${opts.messages.length}`)
   }
   if (cfg.apiInfo.prompt) {
+    // 组合提示词以 JSON 形式输出(终端按 role 着色,写盘为纯文本);信息级别不受 Level 过滤
+    log('info', 'POST', '后端', '外部', 'Chat Completion request: { "messages": [', 'cyan')
     for (const m of opts.messages) {
-      // info 级:prompt 开关独立于日志 Level 生效(若用 debug 会被默认 info 过滤,提示词不可见)
-      log('info', 'POST', '后端', '外部', `[${m.role}] ${m.content}`)
+      const json = JSON.stringify(m)
+      const color = m.role === 'system' ? 'blue' : m.role === 'assistant' ? 'yellow' : 'green'
+      log('info', 'POST', '后端', '外部', `  ${json},`, color)
     }
+    log('info', 'POST', '后端', '外部', '] }', 'cyan')
   }
   try {
     const stream = await client.chat.completions.create(

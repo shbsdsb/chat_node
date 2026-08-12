@@ -55,14 +55,23 @@ export async function runChat(
   if (!template) {
     throw new ChatError('ERR_NO_TEMPLATE', '激活模板不存在,请重新选择')
   }
+  const worldBookId = config.activeWorldBookId
+  if (!worldBookId) {
+    throw new ChatError('ERR_NO_WORLD_BOOK', '请先在世界书页创建并激活一个世界书')
+  }
+  const worldBook = await storage.getWorldBook(worldBookId)
+  if (!worldBook) {
+    throw new ChatError('ERR_NO_WORLD_BOOK', '激活世界书不存在,请重新选择')
+  }
   const conversation = await storage.getConversation(conversationId)
   if (!conversation) {
     throw new ChatError('ERR_API', `会话不存在: ${conversationId}`)
   }
 
   // 拼接取代旧的「历史 + 本次输入」组装;chat_history 占位符引入历史,user_input 引入本次输入
-  // 先校验并拼接(可能抛 ERR_*_TEMPLATE),成功后再落盘用户消息,避免无效模板留下孤儿消息
-  const messages = buildMessages(template, conversation.messages, content)
+  // worldBook 展开到 character_before/after、system_depth、user_depth 地址
+  // 先校验并拼接(可能抛 ERR_*_TEMPLATE/ERR_*_WORLD_BOOK),成功后再落盘用户消息,避免无效配置留下孤儿消息
+  const messages = buildMessages(template, conversation.messages, content, worldBook)
   const userMessage = { id: crypto.randomUUID(), role: 'user' as const, content, createdAt: Date.now() }
   await storage.saveMessage(conversationId, userMessage)
 

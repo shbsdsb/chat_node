@@ -23,6 +23,13 @@ function fakeStorage(overrides: Partial<Storage> = {}): Storage {
     getTemplate: vi.fn(),
     updateTemplate: vi.fn(),
     deleteTemplate: vi.fn(),
+    listWorldBooks: vi.fn(),
+    createWorldBook: vi.fn(),
+    getWorldBook: vi.fn(),
+    updateWorldBook: vi.fn(),
+    deleteWorldBook: vi.fn(),
+    loadLogConfig: vi.fn(),
+    saveLogConfig: vi.fn(),
     ...overrides
   } as unknown as Storage
 }
@@ -43,19 +50,22 @@ const conv = {
   messages: [{ id: 'm0', role: 'assistant' as const, content: '之前回复', createdAt: 1 }]
 }
 
+const worldBook = { id: 'b1', name: '主世界', createdAt: 1, updatedAt: 1, entries: [] }
+const template = {
+  id: 't1',
+  name: 't',
+  createdAt: 1,
+  updatedAt: 1,
+  order: ['chat_history', 'user_input', 'character_before', 'character_after', 'system_depth', 'user_depth'],
+  entries: []
+}
+
 describe('runChat', () => {
   it('saves user message, streams deltas, saves assistant reply, emits done', async () => {
-    const template = {
-      id: 't1',
-      name: 't',
-      createdAt: 1,
-      updatedAt: 1,
-      order: ['chat_history', 'user_input', 'character_before', 'character_after', 'system_depth', 'user_depth'],
-      entries: []
-    }
     const storage = fakeStorage({
-      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'http://x/v1', model: 'm', activeTemplateId: 't1' }),
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'http://x/v1', model: 'm', activeTemplateId: 't1', activeWorldBookId: 'b1' }),
       getTemplate: vi.fn().mockResolvedValue(template),
+      getWorldBook: vi.fn().mockResolvedValue(worldBook),
       getConversation: vi.fn().mockResolvedValue(conv)
     })
     const saveMessage = storage.saveMessage as ReturnType<typeof vi.fn>
@@ -83,7 +93,7 @@ describe('runChat', () => {
 
   it('throws ERR_NO_CONFIG when apiKey is empty', async () => {
     const storage = fakeStorage({
-      loadConfig: vi.fn().mockResolvedValue({ apiKey: '', baseUrl: 'x', model: 'm', activeTemplateId: 't1' })
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: '', baseUrl: 'x', model: 'm', activeTemplateId: 't1', activeWorldBookId: 'b1' })
     })
     await expect(runChat({ storage, stream: vi.fn() as never }, fakeWc() as never, 'c1', 'hi')).rejects.toMatchObject({
       code: 'ERR_NO_CONFIG'
@@ -92,8 +102,9 @@ describe('runChat', () => {
 
   it('throws ERR_API when conversation missing', async () => {
     const storage = fakeStorage({
-      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm', activeTemplateId: 't1' }),
-      getTemplate: vi.fn().mockResolvedValue({ id: 't1', name: 't', createdAt: 1, updatedAt: 1, order: ['chat_history', 'user_input', 'character_before', 'character_after', 'system_depth', 'user_depth'], entries: [] }),
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm', activeTemplateId: 't1', activeWorldBookId: 'b1' }),
+      getTemplate: vi.fn().mockResolvedValue(template),
+      getWorldBook: vi.fn().mockResolvedValue(worldBook),
       getConversation: vi.fn().mockResolvedValue(null)
     })
     await expect(runChat({ storage, stream: vi.fn() as never }, fakeWc() as never, 'nope', 'hi')).rejects.toMatchObject({
@@ -103,7 +114,7 @@ describe('runChat', () => {
 
   it('throws ERR_NO_TEMPLATE when no active template', async () => {
     const storage = fakeStorage({
-      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm', activeTemplateId: null })
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm', activeTemplateId: null, activeWorldBookId: 'b1' })
     })
     await expect(runChat({ storage, stream: vi.fn() as never }, fakeWc() as never, 'c1', 'hi')).rejects.toMatchObject({
       code: 'ERR_NO_TEMPLATE'
@@ -112,12 +123,47 @@ describe('runChat', () => {
 
   it('throws ERR_NO_TEMPLATE when active template missing', async () => {
     const storage = fakeStorage({
-      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm', activeTemplateId: 'gone' }),
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm', activeTemplateId: 'gone', activeWorldBookId: 'b1' }),
       getTemplate: vi.fn().mockResolvedValue(null)
     })
     await expect(runChat({ storage, stream: vi.fn() as never }, fakeWc() as never, 'c1', 'hi')).rejects.toMatchObject({
       code: 'ERR_NO_TEMPLATE'
     })
+  })
+
+  it('throws ERR_NO_WORLD_BOOK when no active world book', async () => {
+    const storage = fakeStorage({
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm', activeTemplateId: 't1', activeWorldBookId: null }),
+      getTemplate: vi.fn().mockResolvedValue(template)
+    })
+    await expect(runChat({ storage, stream: vi.fn() as never }, fakeWc() as never, 'c1', 'hi')).rejects.toMatchObject({
+      code: 'ERR_NO_WORLD_BOOK'
+    })
+  })
+
+  it('throws ERR_NO_WORLD_BOOK when active world book missing', async () => {
+    const storage = fakeStorage({
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm', activeTemplateId: 't1', activeWorldBookId: 'gone' }),
+      getTemplate: vi.fn().mockResolvedValue(template),
+      getWorldBook: vi.fn().mockResolvedValue(null)
+    })
+    await expect(runChat({ storage, stream: vi.fn() as never }, fakeWc() as never, 'c1', 'hi')).rejects.toMatchObject({
+      code: 'ERR_NO_WORLD_BOOK'
+    })
+  })
+
+  it('passes worldBook into buildMessages result', async () => {
+    const wb = { id: 'b1', name: '主世界', createdAt: 1, updatedAt: 1, entries: [{ id: 'w1', name: '城市', address: 'system_depth' as const, order: 0, mode: 'constant' as const, triggerKeywords: [], excludeKeywords: [], content: '伊甸城' }] }
+    const storage = fakeStorage({
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm', activeTemplateId: 't1', activeWorldBookId: 'b1' }),
+      getTemplate: vi.fn().mockResolvedValue({ ...template, order: ['system_depth', 'chat_history', 'user_input', 'character_before', 'character_after', 'user_depth'] }),
+      getWorldBook: vi.fn().mockResolvedValue(wb),
+      getConversation: vi.fn().mockResolvedValue(conv)
+    })
+    const stream = vi.fn(async () => '回复')
+    await runChat({ storage, stream: stream as never }, fakeWc() as never, 'c1', 'hello')
+    const streamArg = stream.mock.calls[0][0] as { messages: { role: string; content: string }[] }
+    expect(streamArg.messages[0]).toEqual({ role: 'system', content: '伊甸城' })
   })
 
   it('ChatError is exported', () => {

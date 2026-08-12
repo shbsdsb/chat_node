@@ -1,7 +1,8 @@
 import { promises as fs } from 'fs'
 import { join } from 'path'
 import { randomUUID } from 'crypto'
-import type { PromptTemplate, PromptTemplateSummary } from '../../shared/types'
+import type { LogConfig, PromptTemplate, PromptTemplateSummary, WorldBook, WorldBookSummary } from '../../shared/types'
+import { migrateTemplate } from './promptEngine'
 import { log } from './logger'
 
 export interface Message {
@@ -31,13 +32,15 @@ export interface AppConfig {
   baseUrl: string
   model: string
   activeTemplateId: string | null
+  activeWorldBookId: string | null
 }
 
 export const DEFAULT_CONFIG: AppConfig = {
   apiKey: '',
   baseUrl: 'https://api.openai.com/v1',
   model: 'gpt-4o-mini',
-  activeTemplateId: null
+  activeTemplateId: null,
+  activeWorldBookId: null
 }
 
 export interface Storage {
@@ -53,6 +56,13 @@ export interface Storage {
   getTemplate(id: string): Promise<PromptTemplate | null>
   updateTemplate(template: PromptTemplate): Promise<void>
   deleteTemplate(id: string): Promise<void>
+  listWorldBooks(): Promise<WorldBookSummary[]>
+  createWorldBook(): Promise<WorldBook>
+  getWorldBook(id: string): Promise<WorldBook | null>
+  updateWorldBook(worldBook: WorldBook): Promise<void>
+  deleteWorldBook(id: string): Promise<void>
+  loadLogConfig(): Promise<LogConfig>
+  saveLogConfig(config: LogConfig): Promise<void>
 }
 
 function conversationsDir(dataDir: string): string {
@@ -76,6 +86,26 @@ function templatePath(dataDir: string, id: string): string {
     throw new Error(`Invalid template id: ${id}`)
   }
   return join(templatesDir(dataDir), `${id}.json`)
+}
+
+export const DEFAULT_LOG_CONFIG: LogConfig = {
+  level: 'info',
+  apiInfo: { accessDetails: true, prompt: true }
+}
+
+function worldBooksDir(dataDir: string): string {
+  return join(dataDir, 'worldbooks')
+}
+
+function worldBookPath(dataDir: string, id: string): string {
+  if (id.includes('/') || id.includes('\\') || id.includes('..')) {
+    throw new Error(`Invalid world book id: ${id}`)
+  }
+  return join(worldBooksDir(dataDir), `${id}.json`)
+}
+
+function logConfigPath(dataDir: string): string {
+  return join(dataDir, 'logConfig.json')
 }
 
 export function createStorage(dataDir: string): Storage {
@@ -189,7 +219,7 @@ export function createStorage(dataDir: string): Storage {
       name: '新模板',
       createdAt: now,
       updatedAt: now,
-      order: ['chat_history', 'user_input'],
+      order: ['chat_history', 'user_input', 'character_before', 'character_after', 'system_depth', 'user_depth'],
       entries: []
     }
     await fs.mkdir(templatesDir(dataDir), { recursive: true })
@@ -205,7 +235,7 @@ export function createStorage(dataDir: string): Storage {
     try {
       const raw = await fs.readFile(path, 'utf-8')
       log('debug', '200', '本地', '后端', `模板 ${id}`)
-      return JSON.parse(raw) as PromptTemplate
+      return migrateTemplate(JSON.parse(raw) as PromptTemplate)
     } catch {
       log('debug', '404', '本地', '后端', `模板不存在 ${id}`)
       return null
@@ -214,7 +244,7 @@ export function createStorage(dataDir: string): Storage {
 
   async function updateTemplate(template: PromptTemplate): Promise<void> {
     log('debug', 'POST', '后端', '本地', `更新模板 ${template.id}`)
-    const t = { ...template, updatedAt: Date.now() }
+    const t = { ...migrateTemplate(template), updatedAt: Date.now() }
     await fs.mkdir(templatesDir(dataDir), { recursive: true })
     await fs.writeFile(templatePath(dataDir, t.id), JSON.stringify(t, null, 2), 'utf-8')
     log('debug', '200', '本地', '后端', `已保存 ${t.id}`)
@@ -224,6 +254,83 @@ export function createStorage(dataDir: string): Storage {
     log('debug', 'DELETE', '后端', '本地', `删除模板 ${id}`)
     await fs.rm(templatePath(dataDir, id), { force: true })
     log('debug', '200', '本地', '后端', `已删除 ${id}`)
+  }
+
+  async function listWorldBooks(): Promise<WorldBookSummary[]> {
+    log('debug', 'GET', '后端', '本地', '读取世界书目录')
+    const dir = worldBooksDir(dataDir)
+    await fs.mkdir(dir, { recursive: true })
+    const files = await fs.readdir(dir)
+    const summaries: WorldBookSummary[] = []
+    for (const file of files) {
+      if (!file.endsWith('.json')) continue
+      try {
+        const raw = await fs.readFile(join(dir, file), 'utf-8')
+        const wb = JSON.parse(raw) as WorldBook
+        summaries.push({ id: wb.id, name: wb.name, updatedAt: wb.updatedAt })
+      } catch {
+        // 跳过损坏文件
+      }
+    }
+    const sorted = summaries.sort((a, b) => b.updatedAt - a.updatedAt)
+    log('debug', '200', '本地', '后端', `世界书 ${sorted.length} 个`)
+    return sorted
+  }
+
+  async function createWorldBook(): Promise<WorldBook> {
+    log('debug', 'POST', '后端', '本地', '创建世界书')
+    const now = Date.now()
+    const wb: WorldBook = { id: randomUUID(), name: '新世界书', createdAt: now, updatedAt: now, entries: [] }
+    await fs.mkdir(worldBooksDir(dataDir), { recursive: true })
+    await fs.writeFile(worldBookPath(dataDir, wb.id), JSON.stringify(wb, null, 2), 'utf-8')
+    log('debug', '200', '本地', '后端', `世界书 ${wb.id}`)
+    return wb
+  }
+
+  async function getWorldBook(id: string): Promise<WorldBook | null> {
+    log('debug', 'GET', '后端', '本地', `读取世界书 ${id}`)
+    const path = worldBookPath(dataDir, id)
+    try {
+      const raw = await fs.readFile(path, 'utf-8')
+      log('debug', '200', '本地', '后端', `世界书 ${id}`)
+      return JSON.parse(raw) as WorldBook
+    } catch {
+      log('debug', '404', '本地', '后端', `世界书不存在 ${id}`)
+      return null
+    }
+  }
+
+  async function updateWorldBook(worldBook: WorldBook): Promise<void> {
+    log('debug', 'POST', '后端', '本地', `更新世界书 ${worldBook.id}`)
+    const wb = { ...worldBook, updatedAt: Date.now() }
+    await fs.mkdir(worldBooksDir(dataDir), { recursive: true })
+    await fs.writeFile(worldBookPath(dataDir, wb.id), JSON.stringify(wb, null, 2), 'utf-8')
+    log('debug', '200', '本地', '后端', `已保存 ${wb.id}`)
+  }
+
+  async function deleteWorldBook(id: string): Promise<void> {
+    log('debug', 'DELETE', '后端', '本地', `删除世界书 ${id}`)
+    await fs.rm(worldBookPath(dataDir, id), { force: true })
+    log('debug', '200', '本地', '后端', `已删除 ${id}`)
+  }
+
+  async function loadLogConfig(): Promise<LogConfig> {
+    log('debug', 'GET', '后端', '本地', '读取日志配置')
+    try {
+      const raw = await fs.readFile(logConfigPath(dataDir), 'utf-8')
+      log('debug', '200', '本地', '后端', '日志配置已加载')
+      return { ...DEFAULT_LOG_CONFIG, ...(JSON.parse(raw) as Partial<LogConfig>) }
+    } catch {
+      log('debug', '200', '本地', '后端', '日志配置不存在,使用默认值')
+      return { ...DEFAULT_LOG_CONFIG }
+    }
+  }
+
+  async function saveLogConfig(config: LogConfig): Promise<void> {
+    log('debug', 'POST', '后端', '本地', '保存日志配置')
+    await fs.mkdir(dataDir, { recursive: true })
+    await fs.writeFile(logConfigPath(dataDir), JSON.stringify(config, null, 2), 'utf-8')
+    log('debug', '200', '本地', '后端', '日志配置已保存')
   }
 
   return {
@@ -238,6 +345,13 @@ export function createStorage(dataDir: string): Storage {
     createTemplate,
     getTemplate,
     updateTemplate,
-    deleteTemplate
+    deleteTemplate,
+    listWorldBooks,
+    createWorldBook,
+    getWorldBook,
+    updateWorldBook,
+    deleteWorldBook,
+    loadLogConfig,
+    saveLogConfig
   }
 }

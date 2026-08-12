@@ -166,19 +166,15 @@ describe('buildMessages', () => {
     ])
   })
 
-  it('最终 messages 为空时抛 ERR_EMPTY_TEMPLATE', () => {
-    const t = makeTemplate({ order: ['chat_history', 'user_input'], entries: [] })
-    expect(() => buildMessages(t, [], 'hi')).toThrowError(
-      expect.objectContaining({ code: 'ERR_EMPTY_TEMPLATE' }) as Error
-    )
-  })
-
   it('order 为空时抛 ERR_EMPTY_TEMPLATE', () => {
     const t = makeTemplate({ order: [], entries: [] })
     expect(() => buildMessages(t, history, 'hi')).toThrowError(
       expect.objectContaining({ code: 'ERR_EMPTY_TEMPLATE' }) as Error
     )
   })
+
+  // 注:不含「最终 messages 为空」用例——validateTemplate 强制 order 含 user_input,
+  // user_input 必然生成一条消息,该分支不可达(实现保留防御检查,见 promptEngine.ts)
 
   it('缺少固定条目时抛 ERR_INVALID_TEMPLATE', () => {
     const t = makeTemplate({ order: ['e1'] })
@@ -756,15 +752,9 @@ import { registerTemplatesIpc } from './templates'
 
 同时把 `registerTemplatesIpc` 加入 import。
 
-- [ ] **Step 6: preload 桥 `src/preload/index.ts`**
+- [ ] **Step 6: preload 桥(已在 Task 1 完成,仅验证)**
 
-import 追加 `PromptTemplate`:
-
-```ts
-import type { Api, AppConfig, ChatDeltaPayload, ChatDonePayload, ChatErrorPayload, PromptTemplate } from '../shared/types'
-```
-
-`api` 对象中 `deleteConversation` 之后追加:
+Task 1 因 `Api` 接口类型强制已提前添加 preload 桥(7 个模板方法调用 `ipcRenderer.invoke`)。此处只需确认 `src/preload/index.ts` 已包含以下方法,勿重复添加:
 
 ```ts
   listTemplates: () => ipcRenderer.invoke('templates:list'),
@@ -775,6 +765,8 @@ import type { Api, AppConfig, ChatDeltaPayload, ChatDonePayload, ChatErrorPayloa
   setActiveTemplate: (id: string | null) => ipcRenderer.invoke('templates:setActive', id),
   getActiveTemplate: () => ipcRenderer.invoke('templates:getActive'),
 ```
+
+且 import 已含 `PromptTemplate`。
 
 - [ ] **Step 7: 运行全部测试 + typecheck**
 

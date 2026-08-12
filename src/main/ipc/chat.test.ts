@@ -18,6 +18,11 @@ function fakeStorage(overrides: Partial<Storage> = {}): Storage {
     saveMessage: vi.fn(),
     loadConfig: vi.fn(),
     saveConfig: vi.fn(),
+    listTemplates: vi.fn(),
+    createTemplate: vi.fn(),
+    getTemplate: vi.fn(),
+    updateTemplate: vi.fn(),
+    deleteTemplate: vi.fn(),
     ...overrides
   } as unknown as Storage
 }
@@ -40,8 +45,17 @@ const conv = {
 
 describe('runChat', () => {
   it('saves user message, streams deltas, saves assistant reply, emits done', async () => {
+    const template = {
+      id: 't1',
+      name: 't',
+      createdAt: 1,
+      updatedAt: 1,
+      order: ['chat_history', 'user_input'],
+      entries: []
+    }
     const storage = fakeStorage({
-      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'http://x/v1', model: 'm' }),
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'http://x/v1', model: 'm', activeTemplateId: 't1' }),
+      getTemplate: vi.fn().mockResolvedValue(template),
       getConversation: vi.fn().mockResolvedValue(conv)
     })
     const saveMessage = storage.saveMessage as ReturnType<typeof vi.fn>
@@ -59,7 +73,7 @@ describe('runChat', () => {
     expect(saveMessage.mock.calls[1][1]).toMatchObject({ role: 'assistant', content: '你好' })
     expect(wc.sent.filter((s) => s.channel === 'chat:delta')).toHaveLength(2)
     expect(wc.sent.some((s) => s.channel === 'chat:done' && (s.payload as { fullText: string }).fullText === '你好')).toBe(true)
-    // 历史消息必须包含之前回复与本次用户消息
+    // 拼接结果由模板决定:chat_history 占位符引入历史,user_input 引入本次输入
     const streamArg = stream.mock.calls[0][0] as { messages: { role: string; content: string }[] }
     expect(streamArg.messages).toEqual([
       { role: 'assistant', content: '之前回复' },
@@ -69,7 +83,7 @@ describe('runChat', () => {
 
   it('throws ERR_NO_CONFIG when apiKey is empty', async () => {
     const storage = fakeStorage({
-      loadConfig: vi.fn().mockResolvedValue({ apiKey: '', baseUrl: 'x', model: 'm' })
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: '', baseUrl: 'x', model: 'm', activeTemplateId: 't1' })
     })
     await expect(runChat({ storage, stream: vi.fn() as never }, fakeWc() as never, 'c1', 'hi')).rejects.toMatchObject({
       code: 'ERR_NO_CONFIG'
@@ -78,11 +92,31 @@ describe('runChat', () => {
 
   it('throws ERR_API when conversation missing', async () => {
     const storage = fakeStorage({
-      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm' }),
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm', activeTemplateId: 't1' }),
+      getTemplate: vi.fn().mockResolvedValue({ id: 't1', name: 't', createdAt: 1, updatedAt: 1, order: ['chat_history', 'user_input'], entries: [] }),
       getConversation: vi.fn().mockResolvedValue(null)
     })
     await expect(runChat({ storage, stream: vi.fn() as never }, fakeWc() as never, 'nope', 'hi')).rejects.toMatchObject({
       code: 'ERR_API'
+    })
+  })
+
+  it('throws ERR_NO_TEMPLATE when no active template', async () => {
+    const storage = fakeStorage({
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm', activeTemplateId: null })
+    })
+    await expect(runChat({ storage, stream: vi.fn() as never }, fakeWc() as never, 'c1', 'hi')).rejects.toMatchObject({
+      code: 'ERR_NO_TEMPLATE'
+    })
+  })
+
+  it('throws ERR_NO_TEMPLATE when active template missing', async () => {
+    const storage = fakeStorage({
+      loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm', activeTemplateId: 'gone' }),
+      getTemplate: vi.fn().mockResolvedValue(null)
+    })
+    await expect(runChat({ storage, stream: vi.fn() as never }, fakeWc() as never, 'c1', 'hi')).rejects.toMatchObject({
+      code: 'ERR_NO_TEMPLATE'
     })
   })
 

@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import type { WebContents } from 'electron'
 import type { Storage } from '../services/storage'
 import { ChatError, streamChat } from '../services/ai'
+import { buildMessages } from '../services/promptEngine'
 
 export interface ChatDeps {
   storage: Storage
@@ -41,6 +42,14 @@ export async function runChat(
   if (!config.apiKey) {
     throw new ChatError('ERR_NO_CONFIG', '未配置 API Key,请先在设置中填写')
   }
+  const templateId = config.activeTemplateId
+  if (!templateId) {
+    throw new ChatError('ERR_NO_TEMPLATE', '请先在模板页创建并激活一个模板')
+  }
+  const template = await storage.getTemplate(templateId)
+  if (!template) {
+    throw new ChatError('ERR_NO_TEMPLATE', '激活模板不存在,请重新选择')
+  }
   const conversation = await storage.getConversation(conversationId)
   if (!conversation) {
     throw new ChatError('ERR_API', `会话不存在: ${conversationId}`)
@@ -49,13 +58,11 @@ export async function runChat(
   const userMessage = { id: crypto.randomUUID(), role: 'user' as const, content, createdAt: Date.now() }
   await storage.saveMessage(conversationId, userMessage)
 
-  const history = [
-    ...conversation.messages.map((m) => ({ role: m.role, content: m.content })),
-    { role: 'user' as const, content }
-  ]
+  // 拼接取代旧的「历史 + 本次输入」组装;chat_history 占位符引入历史,user_input 引入本次输入
+  const messages = buildMessages(template, conversation.messages, content)
 
   const fullText = await stream(
-    { apiKey: config.apiKey, baseUrl: config.baseUrl, model: config.model, messages: history, signal },
+    { apiKey: config.apiKey, baseUrl: config.baseUrl, model: config.model, messages, signal },
     (delta) => wc.send('chat:delta', { conversationId, delta })
   )
 

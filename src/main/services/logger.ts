@@ -91,7 +91,7 @@ function enqueue(line: string): void {
 
 // 终端 ANSI 前景色(写盘始终为纯文本,颜色仅作用于 console 输出)
 const ANSI_COLORS: Record<string, string> = {
-  blue: '\x1b[34m',
+  brightCyan: '\x1b[96m', // 亮青色(system 消息)
   green: '\x1b[32m',
   yellow: '\x1b[33m',
   cyan: '\x1b[36m',

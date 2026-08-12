@@ -85,13 +85,13 @@ describe('logger', () => {
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
     initLogger(dir)
     setLogConfig({ level: 'info', apiInfo: { accessDetails: true, prompt: true } })
-    logBlock('Chat Completion request: { "messages": [', 'cyan')
+    logBlock('Chat Completion request: { "messages": [', 'yellow')
     logBlock('  { "role": "user", "content": ', 'green')
     logBlock('    "hi",', 'green')
-    logBlock('] }', 'cyan')
+    logBlock('] }', 'yellow')
     const lines = spy.mock.calls.map((c: unknown[]) => c[0] as string)
-    // 无前缀:不以 [ 时间戳 开头
-    expect(lines[0].startsWith('\x1b[36m')).toBe(true)
+    // 无前缀:不以 [ 时间戳 开头;结构行黄色、内容行绿色
+    expect(lines[0].startsWith('\x1b[33m')).toBe(true)
     expect(lines[0]).not.toMatch(/^\[\d{2}-\d{2}-\d{2}/)
     expect(lines[0]).toContain('Chat Completion request:')
     expect(lines[1]).toContain('\x1b[32m')

@@ -40,9 +40,9 @@ export async function streamChat(opts: ChatOptions, onDelta: (delta: string) => 
   }
   if (cfg.apiInfo.prompt) {
     // 组合提示词以干净多行 JSON 块输出(无每行日志前缀,content 按真实换行分行);role 着色,信息级不受 Level 过滤
-    logBlock('Chat Completion request: { "messages": [', 'cyan')
+    logBlock('Chat Completion request: { "messages": [', 'yellow')
     for (const m of opts.messages) {
-      const roleColor = m.role === 'system' ? 'blue' : m.role === 'assistant' ? 'yellow' : 'green'
+      const roleColor = m.role === 'system' ? 'brightCyan' : m.role === 'assistant' ? 'yellow' : 'green'
       logBlock(`  { "role": "${m.role}", "content": `, roleColor)
       const contentLines = m.content.split('\n')
       for (const line of contentLines) {
@@ -50,7 +50,7 @@ export async function streamChat(opts: ChatOptions, onDelta: (delta: string) => 
       }
       logBlock('  },', roleColor)
     }
-    logBlock('] }', 'cyan')
+    logBlock('] }', 'yellow')
   }
   try {
     const stream = await client.chat.completions.create(

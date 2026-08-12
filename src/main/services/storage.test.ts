@@ -123,6 +123,12 @@ describe('storage', () => {
       expect(cfg.activeTemplateId).toBeNull()
     })
 
+    it('rejects template ids with path separators or traversal', async () => {
+      await expect(storage.getTemplate('../config')).rejects.toThrow()
+      await expect(storage.getTemplate('a/b')).rejects.toThrow()
+      await expect(storage.deleteTemplate('..\\x')).rejects.toThrow()
+    })
+
     it('saveConfig persists activeTemplateId', async () => {
       const cfg = await storage.loadConfig()
       await storage.saveConfig({ ...cfg, activeTemplateId: 't1' })

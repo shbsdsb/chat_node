@@ -71,6 +71,9 @@ function templatesDir(dataDir: string): string {
 }
 
 function templatePath(dataDir: string, id: string): string {
+  if (id.includes('/') || id.includes('\\') || id.includes('..')) {
+    throw new Error(`Invalid template id: ${id}`)
+  }
   return join(templatesDir(dataDir), `${id}.json`)
 }
 
@@ -170,8 +173,10 @@ export function createStorage(dataDir: string): Storage {
   }
 
   async function getTemplate(id: string): Promise<PromptTemplate | null> {
+    // 非法 id 在此抛错(不被下方 catch 吞掉),与 deleteTemplate/updateTemplate 行为一致
+    const path = templatePath(dataDir, id)
     try {
-      const raw = await fs.readFile(templatePath(dataDir, id), 'utf-8')
+      const raw = await fs.readFile(path, 'utf-8')
       return JSON.parse(raw) as PromptTemplate
     } catch {
       return null

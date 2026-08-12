@@ -29,6 +29,7 @@ export interface AppConfig {
   apiKey: string
   baseUrl: string
   model: string
+  activeTemplateId: string | null
 }
 
 export interface ChatDeltaPayload {

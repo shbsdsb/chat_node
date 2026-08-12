@@ -5,7 +5,7 @@ interface Props {
   onClose: () => void
 }
 
-const EMPTY: AppConfig = { apiKey: '', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini' }
+const EMPTY: AppConfig = { apiKey: '', baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', activeTemplateId: null }
 
 export default function SettingsModal({ onClose }: Props) {
   const [form, setForm] = useState<AppConfig>(EMPTY)

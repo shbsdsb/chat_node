@@ -45,13 +45,20 @@ export default function TemplatesView({ onClose }: Props) {
 
   useEffect(() => {
     if (!selectedId) return
-    window.api.getTemplate(selectedId).then(setTemplate)
+    let cancelled = false
+    window.api.getTemplate(selectedId).then((t) => {
+      if (!cancelled) setTemplate(t)
+    })
+    return () => {
+      cancelled = true
+    }
   }, [selectedId])
 
   const persist = async (next: PromptTemplate) => {
     setTemplate(next)
     try {
       await window.api.updateTemplate(next)
+      setError(null)
       setTemplates((prev) =>
         prev.map((s) => (s.id === next.id ? { id: next.id, name: next.name, updatedAt: Date.now() } : s))
       )
@@ -68,6 +75,7 @@ export default function TemplatesView({ onClose }: Props) {
   }
 
   const handleDelete = async (id: string) => {
+    if (!window.confirm('确定删除该模板?')) return
     await window.api.deleteTemplate(id)
     if (id === selectedId) {
       setSelectedId(null)

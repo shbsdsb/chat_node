@@ -461,6 +461,9 @@ function templatesDir(dataDir: string): string {
 }
 
 function templatePath(dataDir: string, id: string): string {
+  if (id.includes('/') || id.includes('\\') || id.includes('..')) {
+    throw new Error(`Invalid template id: ${id}`)
+  }
   return join(templatesDir(dataDir), `${id}.json`)
 }
 ```
@@ -898,11 +901,11 @@ export async function runChat(
     throw new ChatError('ERR_API', `会话不存在: ${conversationId}`)
   }
 
+  // 拼接取代旧的「历史 + 本次输入」组装;chat_history 占位符引入历史,user_input 引入本次输入
+  // 先校验并拼接(可能抛 ERR_*_TEMPLATE),成功后再落盘用户消息,避免无效模板留下孤儿消息
+  const messages = buildMessages(template, conversation.messages, content)
   const userMessage = { id: crypto.randomUUID(), role: 'user' as const, content, createdAt: Date.now() }
   await storage.saveMessage(conversationId, userMessage)
-
-  // 拼接取代旧的「历史 + 本次输入」组装;chat_history 占位符引入历史,user_input 引入本次输入
-  const messages = buildMessages(template, conversation.messages, content)
 
   const fullText = await stream(
     { apiKey: config.apiKey, baseUrl: config.baseUrl, model: config.model, messages, signal },
@@ -999,13 +1002,20 @@ export default function TemplatesView({ onClose }: Props) {
 
   useEffect(() => {
     if (!selectedId) return
-    window.api.getTemplate(selectedId).then(setTemplate)
+    let cancelled = false
+    window.api.getTemplate(selectedId).then((t) => {
+      if (!cancelled) setTemplate(t)
+    })
+    return () => {
+      cancelled = true
+    }
   }, [selectedId])
 
   const persist = async (next: PromptTemplate) => {
     setTemplate(next)
     try {
       await window.api.updateTemplate(next)
+      setError(null)
       setTemplates((prev) =>
         prev.map((s) => (s.id === next.id ? { id: next.id, name: next.name, updatedAt: Date.now() } : s))
       )
@@ -1022,6 +1032,7 @@ export default function TemplatesView({ onClose }: Props) {
   }
 
   const handleDelete = async (id: string) => {
+    if (!window.confirm('确定删除该模板?')) return
     await window.api.deleteTemplate(id)
     if (id === selectedId) {
       setSelectedId(null)

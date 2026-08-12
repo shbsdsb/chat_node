@@ -55,6 +55,16 @@ describe('shouldInsert', () => {
     expect(shouldInsert(e, '去别的城市')).toBe(false)
   })
 
+  it('忽略大小写:数据中大写关键词可命中小写输入', () => {
+    const e = entry({ mode: 'trigger', triggerKeywords: ['EDEN'] })
+    expect(shouldInsert(e, '伊甸城 eden')).toBe(true)
+  })
+
+  it('忽略大小写:大写排除关键词拦截命中输入', () => {
+    const e = entry({ mode: 'trigger', triggerKeywords: ['eden'], excludeKeywords: ['RUINS'] })
+    expect(shouldInsert(e, 'eden 的 ruins')).toBe(false)
+  })
+
   it('排除关键词优先:命中排除关键词则不插入', () => {
     const e = entry({ mode: 'trigger', triggerKeywords: ['伊甸城'], excludeKeywords: ['废墟', 'ruins'] })
     expect(shouldInsert(e, '伊甸城的废墟')).toBe(false)

@@ -95,7 +95,8 @@ export default function WorldBooksView({ onClose }: Props) {
     const target = index + dir
     if (target < 0 || target >= entries.length) return
     ;[entries[index], entries[target]] = [entries[target], entries[index]]
-    persist({ ...book, entries })
+    const renumbered = entries.map((e, i) => ({ ...e, order: i }))
+    persist({ ...book, entries: renumbered })
   }
 
   const addEntry = () => {

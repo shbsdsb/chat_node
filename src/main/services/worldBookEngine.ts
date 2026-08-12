@@ -20,9 +20,9 @@ export function parseKeywords(raw: string): string[] {
 export function shouldInsert(entry: WorldBookEntry, userInput: string): boolean {
   if (entry.mode === 'constant') return true
   const input = userInput.toLowerCase()
-  const hitTrigger = entry.triggerKeywords.some((k) => input.includes(k))
+  const hitTrigger = entry.triggerKeywords.some((k) => input.includes(k.toLowerCase()))
   if (!hitTrigger) return false
-  return !entry.excludeKeywords.some((k) => input.includes(k))
+  return !entry.excludeKeywords.some((k) => input.includes(k.toLowerCase()))
 }
 
 export function collectEntries(

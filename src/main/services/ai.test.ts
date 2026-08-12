@@ -88,15 +88,19 @@ describe('streamChat apiInfo 日志开关', () => {
     expect(lines.some((l) => l.includes('https://api.openai.com/v1') || l.includes('gpt-4o-mini'))).toBe(false)
   })
 
-  it('prompt=true 时以 JSON 输出组合提示词并按 role 着色(默认 info 级别下可见)', async () => {
+  it('prompt=true 时以干净多行 JSON 块输出组合提示词(无日志前缀、按 role 着色)', async () => {
     // 使用默认 info 级别:验证 prompt 开关独立于 Level 生效(回归测试,曾因 debug 级被 info 过滤)
     setLogConfig({ level: 'info', apiInfo: { accessDetails: true, prompt: true } })
     mockCreate.mockResolvedValue(fakeStream(['ok']))
     await streamChat(opts, () => {})
     const lines: string[] = spy.mock.calls.map((c: unknown[]) => c[0] as string)
-    // JSON 输出:头尾结构行 + 每条消息 JSON(user role → 绿色 ANSI 码)
+    // 头尾结构行(青色)与每条消息 JSON(user role → 绿色 ANSI 码)
     expect(lines.some((l) => l.includes('Chat Completion request: { "messages": ['))).toBe(true)
-    expect(lines.some((l) => l.includes('\x1b[32m') && l.includes('"role":"user"'))).toBe(true)
     expect(lines.some((l) => l.includes('] }'))).toBe(true)
+    expect(lines.some((l) => l.includes('\x1b[32m') && l.includes('"role": "user"'))).toBe(true)
+    // 多行 content:每行独立 JSON 字符串(JSON.stringify(line) 保留真实换行分行)
+    expect(lines.some((l) => l.includes('"你好"'))).toBe(true)
+    // 无每行日志前缀:prompt 内容行不带 [时间戳] [info] 前缀(颜色码后直接是 { "role")
+    expect(lines.some((l) => l.includes('{ "role": "user"') && !l.includes('] [info'))).toBe(true)
   })
 })

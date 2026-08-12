@@ -1,5 +1,5 @@
 import OpenAI from 'openai'
-import { getLogConfig, log } from './logger'
+import { getLogConfig, log, logBlock } from './logger'
 
 export interface ChatRequestMessage {
   // 拼接引擎会生成 system 消息,role 需覆盖三种角色(SDK 类型兼容)
@@ -39,14 +39,18 @@ export async function streamChat(opts: ChatOptions, onDelta: (delta: string) => 
     log('info', 'POST', '后端', '外部', `chat/completions messages=${opts.messages.length}`)
   }
   if (cfg.apiInfo.prompt) {
-    // 组合提示词以 JSON 形式输出(终端按 role 着色,写盘为纯文本);信息级别不受 Level 过滤
-    log('info', 'POST', '后端', '外部', 'Chat Completion request: { "messages": [', 'cyan')
+    // 组合提示词以干净多行 JSON 块输出(无每行日志前缀,content 按真实换行分行);role 着色,信息级不受 Level 过滤
+    logBlock('Chat Completion request: { "messages": [', 'cyan')
     for (const m of opts.messages) {
-      const json = JSON.stringify(m)
-      const color = m.role === 'system' ? 'blue' : m.role === 'assistant' ? 'yellow' : 'green'
-      log('info', 'POST', '后端', '外部', `  ${json},`, color)
+      const roleColor = m.role === 'system' ? 'blue' : m.role === 'assistant' ? 'yellow' : 'green'
+      logBlock(`  { "role": "${m.role}", "content": `, roleColor)
+      const contentLines = m.content.split('\n')
+      for (const line of contentLines) {
+        logBlock(`    ${JSON.stringify(line)}`, roleColor)
+      }
+      logBlock('  },', roleColor)
     }
-    log('info', 'POST', '后端', '外部', '] }', 'cyan')
+    logBlock('] }', 'cyan')
   }
   try {
     const stream = await client.chat.completions.create(

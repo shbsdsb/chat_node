@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { initLogger, log, setLogConfig } from './logger'
+import { initLogger, log, logBlock, setLogConfig } from './logger'
 
 let dir: string
 
@@ -66,21 +66,35 @@ describe('logger', () => {
     expect(JSON.parse(raw)).toEqual({ level: 'info', apiInfo: { accessDetails: true, prompt: true } })
   })
 
-  it('color 参数:console 输出带 ANSI 色,写盘为纯文本', async () => {
+  it('color 参数:仅 message 内容着色,前缀不着色,写盘为纯文本', async () => {
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
     initLogger(dir)
     setLogConfig({ level: 'debug', apiInfo: { accessDetails: true, prompt: true } })
-    log('info', 'POST', '后端', '外部', '{"role":"user","content":"hi"},', 'green')
+    log('info', 'POST', '后端', '外部', 'hello world', 'green')
     await new Promise((r) => setTimeout(r, 80))
-    // console 输出:整行被绿色 ANSI 包裹
     const consoleLine = spy.mock.calls[0][0] as string
-    expect(consoleLine.startsWith('\x1b[32m')).toBe(true)
-    expect(consoleLine.endsWith('\x1b[0m')).toBe(true)
-    expect(consoleLine).toContain('{"role":"user","content":"hi"},')
+    // 前缀(时间戳/info/POST/来源)不着色,内容被绿色 ANSI 包裹
+    expect(consoleLine).toMatch(/^\[\d{2}-\d{2}-\d{2}-\d{2}:\d{2}:\d{2}\] \[info \] \[POST  \] \[后端\] -> \[外部\] \x1b\[32mhello world\x1b\[0m$/)
     // 写盘文件:无 ANSI 转义码
     const fileContent = await readFile(join(dir, 'logs', 'main.log'), 'utf-8')
     expect(fileContent).not.toContain('\x1b[')
-    expect(fileContent).toContain('{"role":"user","content":"hi"},')
+    expect(fileContent).toContain('hello world')
+  })
+
+  it('logBlock:无前缀多行块输出,着色作用于整块', async () => {
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    initLogger(dir)
+    setLogConfig({ level: 'info', apiInfo: { accessDetails: true, prompt: true } })
+    logBlock('Chat Completion request: { "messages": [', 'cyan')
+    logBlock('  { "role": "user", "content": ', 'green')
+    logBlock('    "hi",', 'green')
+    logBlock('] }', 'cyan')
+    const lines = spy.mock.calls.map((c: unknown[]) => c[0] as string)
+    // 无前缀:不以 [ 时间戳 开头
+    expect(lines[0].startsWith('\x1b[36m')).toBe(true)
+    expect(lines[0]).not.toMatch(/^\[\d{2}-\d{2}-\d{2}/)
+    expect(lines[0]).toContain('Chat Completion request:')
+    expect(lines[1]).toContain('\x1b[32m')
   })
 })
 

@@ -70,8 +70,8 @@ function timestamp(): string {
 }
 
 // 等级字段统一 5 字符宽度(fatal/debug 最长);方法/状态码字段统一 6 字符宽度(DELETE 最长)
-function format(level: LogLevel, methodOrStatus: string, source: Endpoint, target: Endpoint, message: string): string {
-  return `[${timestamp()}] [${level.padEnd(5)}] [${methodOrStatus.padEnd(6)}] [${source}] -> [${target}] ${message}`
+function formatPrefix(level: LogLevel, methodOrStatus: string, source: Endpoint, target: Endpoint): string {
+  return `[${timestamp()}] [${level.padEnd(5)}] [${methodOrStatus.padEnd(6)}] [${source}] -> [${target}] `
 }
 
 // 串行追加写盘,避免并发 appendFile 交错;写失败静默,不影响业务
@@ -101,21 +101,32 @@ const ANSI_RESET = '\x1b[0m'
 
 /**
  * 记录一条日志;低于配置 level 的日志被过滤(不打印不写盘)。
+ * 颜色仅作用于 message 内容部分(前缀时间戳/等级/方法/来源/目标永不着色),避免整行着色混乱。
  * @param level debug/info/warn/error/fatal(5 级,数字越大越重要)
  * @param methodOrStatus 请求方向的 HTTP 方法(GET/POST/PUT/DELETE)或响应方向的状态码(200/404/500...)
  * @param source 来源端点:前端 / 后端 / 外部 / 本地
  * @param target 目标端点:前端 / 后端 / 外部 / 本地
  * @param message 详情
- * @param color 可选终端颜色(blue/green/yellow/cyan/red);仅 console 着色,写盘始终纯文本
+ * @param color 可选终端颜色(blue/green/yellow/cyan/red);仅 console 内容着色,写盘始终纯文本
  */
 export function log(level: LogLevel, methodOrStatus: string, source: Endpoint, target: Endpoint, message: string, color?: string): void {
   if (!initialized) return
   if (LEVEL_ORDER[level] < LEVEL_ORDER[logConfig.level]) return
-  const line = format(level, methodOrStatus, source, target, message)
-  if (color && ANSI_COLORS[color]) {
-    console.log(`${ANSI_COLORS[color]}${line}${ANSI_RESET}`)
-  } else {
-    console.log(line)
-  }
-  enqueue(line)
+  const prefix = formatPrefix(level, methodOrStatus, source, target)
+  const colored = color && ANSI_COLORS[color] ? `${ANSI_COLORS[color]}${message}${ANSI_RESET}` : message
+  console.log(`${prefix}${colored}`)
+  enqueue(`${prefix}${message}`)
+}
+
+/**
+ * 输出无前缀的多行内容块到终端(如 prompt JSON 展示)。
+ * 不写盘、不加日志前缀,便于结构化内容的可读展示;按 info 级过滤。
+ * @param text 内容(可含换行)
+ * @param color 可选终端颜色(blue/green/yellow/cyan/red)
+ */
+export function logBlock(text: string, color?: string): void {
+  if (!initialized) return
+  if (LEVEL_ORDER['info'] < LEVEL_ORDER[logConfig.level]) return
+  const colored = color && ANSI_COLORS[color] ? `${ANSI_COLORS[color]}${text}${ANSI_RESET}` : text
+  console.log(colored)
 }

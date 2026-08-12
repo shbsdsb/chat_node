@@ -1023,7 +1023,10 @@ export default function TemplatesView({ onClose }: Props) {
 
   const handleDelete = async (id: string) => {
     await window.api.deleteTemplate(id)
-    if (id === selectedId) setSelectedId(null)
+    if (id === selectedId) {
+      setSelectedId(null)
+      setTemplate(null)
+    }
     if (id === activeId) setActiveId(null)
     await refreshList()
   }

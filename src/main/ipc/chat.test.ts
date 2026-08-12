@@ -50,7 +50,7 @@ describe('runChat', () => {
       name: 't',
       createdAt: 1,
       updatedAt: 1,
-      order: ['chat_history', 'user_input'],
+      order: ['chat_history', 'user_input', 'character_before', 'character_after', 'system_depth', 'user_depth'],
       entries: []
     }
     const storage = fakeStorage({
@@ -93,7 +93,7 @@ describe('runChat', () => {
   it('throws ERR_API when conversation missing', async () => {
     const storage = fakeStorage({
       loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'x', model: 'm', activeTemplateId: 't1' }),
-      getTemplate: vi.fn().mockResolvedValue({ id: 't1', name: 't', createdAt: 1, updatedAt: 1, order: ['chat_history', 'user_input'], entries: [] }),
+      getTemplate: vi.fn().mockResolvedValue({ id: 't1', name: 't', createdAt: 1, updatedAt: 1, order: ['chat_history', 'user_input', 'character_before', 'character_after', 'system_depth', 'user_depth'], entries: [] }),
       getConversation: vi.fn().mockResolvedValue(null)
     })
     await expect(runChat({ storage, stream: vi.fn() as never }, fakeWc() as never, 'nope', 'hi')).rejects.toMatchObject({

@@ -37,6 +37,7 @@ app.whenReady().then(() => {
   const dataDir = getDataDir()
   // 日志双写:启动终端实时可见 + userData/data/logs/main.log 落盘
   initLogger(dataDir)
+  console.log(`[startup] dataDir = ${dataDir}`)
   const storage = createStorage(dataDir)
   registerIpcHandlers(storage)
   createWindow()

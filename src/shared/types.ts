@@ -30,6 +30,7 @@ export interface AppConfig {
   baseUrl: string
   model: string
   activeTemplateId: string | null
+  activeWorldBookId: string | null
 }
 
 export interface ChatDeltaPayload {
@@ -47,6 +48,45 @@ export interface ChatErrorPayload {
   error: { code: string; message: string }
 }
 
+export type WorldBookAddress = 'character_before' | 'character_after' | 'system_depth' | 'user_depth'
+
+export type FixedEntryId = 'chat_history' | 'user_input' | WorldBookAddress
+
+export type LogLevel = 'debug' | 'info' | 'warn' | 'error' | 'fatal'
+
+export interface LogConfig {
+  level: LogLevel
+  apiInfo: {
+    accessDetails: boolean // 是否输出端点(model/baseUrl)
+    prompt: boolean // 是否输出温度/重复度/最大token/组合后的提示词
+  }
+}
+
+export interface WorldBookEntry {
+  id: string
+  name: string
+  address: WorldBookAddress
+  order: number
+  mode: 'constant' | 'trigger'
+  triggerKeywords: string[]
+  excludeKeywords: string[]
+  content: string
+}
+
+export interface WorldBook {
+  id: string
+  name: string
+  createdAt: number
+  updatedAt: number
+  entries: WorldBookEntry[]
+}
+
+export interface WorldBookSummary {
+  id: string
+  name: string
+  updatedAt: number
+}
+
 export type PromptRole = 'system' | 'user' | 'assistant'
 
 export interface PromptEntry {
@@ -55,8 +95,6 @@ export interface PromptEntry {
   content: string
   kind: 'text'
 }
-
-export type FixedEntryId = 'chat_history' | 'user_input'
 
 export interface PromptTemplate {
   id: string

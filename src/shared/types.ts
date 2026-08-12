@@ -124,6 +124,15 @@ export interface Api {
   deleteTemplate(id: string): Promise<void>
   setActiveTemplate(id: string | null): Promise<void>
   getActiveTemplate(): Promise<string | null>
+  listWorldBooks(): Promise<WorldBookSummary[]>
+  getWorldBook(id: string): Promise<WorldBook | null>
+  createWorldBook(): Promise<WorldBook>
+  updateWorldBook(worldBook: WorldBook): Promise<void>
+  deleteWorldBook(id: string): Promise<void>
+  setActiveWorldBook(id: string | null): Promise<void>
+  getActiveWorldBook(): Promise<string | null>
+  getLogConfig(): Promise<LogConfig>
+  saveLogConfig(config: LogConfig): Promise<void>
   sendChat(conversationId: string, content: string): Promise<void>
   cancelChat(conversationId: string): Promise<void>
   getSettings(): Promise<AppConfig>

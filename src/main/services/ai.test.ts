@@ -1,5 +1,9 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtemp, rm } from 'fs/promises'
+import { tmpdir } from 'os'
+import { join } from 'path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChatError, streamChat } from './ai'
+import { initLogger, setLogConfig } from './logger'
 
 const { mockCreate } = vi.hoisted(() => ({ mockCreate: vi.fn() }))
 
@@ -57,5 +61,38 @@ describe('streamChat', () => {
     await expect(streamChat({ ...opts, signal: ac.signal }, () => {})).rejects.toMatchObject({
       code: 'ERR_CANCELLED'
     })
+  })
+})
+
+describe('streamChat apiInfo 日志开关', () => {
+  let dir: string
+  let spy: ReturnType<typeof vi.spyOn>
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), 'ai-log-'))
+    spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    initLogger(dir)
+  })
+
+  afterEach(async () => {
+    spy.mockRestore()
+    await new Promise((r) => setTimeout(r, 80)) // 等待异步写盘队列完成后再清理
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it('accessDetails=false 时不输出端点/model', async () => {
+    setLogConfig({ level: 'debug', apiInfo: { accessDetails: false, prompt: false } })
+    mockCreate.mockResolvedValue(fakeStream(['ok']))
+    await streamChat(opts, () => {})
+    const lines: string[] = spy.mock.calls.map((c: unknown[]) => c[0] as string)
+    expect(lines.some((l) => l.includes('https://api.openai.com/v1') || l.includes('gpt-4o-mini'))).toBe(false)
+  })
+
+  it('prompt=true 时输出组合后的 messages', async () => {
+    setLogConfig({ level: 'debug', apiInfo: { accessDetails: true, prompt: true } })
+    mockCreate.mockResolvedValue(fakeStream(['ok']))
+    await streamChat(opts, () => {})
+    const lines: string[] = spy.mock.calls.map((c: unknown[]) => c[0] as string)
+    expect(lines.some((l) => l.includes('[user] 你好'))).toBe(true)
   })
 })

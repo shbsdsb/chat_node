@@ -1,5 +1,5 @@
 import OpenAI from 'openai'
-import { log } from './logger'
+import { getLogConfig, log } from './logger'
 
 export interface ChatRequestMessage {
   // 拼接引擎会生成 system 消息,role 需覆盖三种角色(SDK 类型兼容)
@@ -32,7 +32,17 @@ export async function streamChat(opts: ChatOptions, onDelta: (delta: string) => 
   }
   const client = new OpenAI({ apiKey: opts.apiKey, baseURL: opts.baseUrl })
   const startedAt = Date.now()
-  log('info', 'POST', '后端', '外部', `${opts.baseUrl}/chat/completions model=${opts.model} messages=${opts.messages.length}`)
+  const cfg = getLogConfig()
+  if (cfg.apiInfo.accessDetails) {
+    log('info', 'POST', '后端', '外部', `${opts.baseUrl}/chat/completions model=${opts.model} messages=${opts.messages.length}`)
+  } else {
+    log('info', 'POST', '后端', '外部', `chat/completions messages=${opts.messages.length}`)
+  }
+  if (cfg.apiInfo.prompt) {
+    for (const m of opts.messages) {
+      log('debug', 'POST', '后端', '外部', `[${m.role}] ${m.content}`)
+    }
+  }
   try {
     const stream = await client.chat.completions.create(
       {

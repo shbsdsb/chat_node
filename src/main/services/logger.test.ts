@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { initLogger, log } from './logger'
+import { initLogger, log, setLogConfig } from './logger'
 
 let dir: string
 
@@ -23,7 +23,9 @@ describe('logger', () => {
   })
 
   it('info/debug 级别、请求方法/响应状态码、字段对齐', async () => {
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
     initLogger(dir)
+    setLogConfig({ level: 'debug', apiInfo: { accessDetails: true, prompt: true } })
     // 核心链路:info 级别,请求方向用 HTTP 方法
     log('info', 'POST', '前端', '后端', '接收请求 conversation=e327f2b4')
     log('info', 'POST', '后端', '外部', 'https://api.deepseek.com/chat/completions model=v4 messages=2')
@@ -49,8 +51,30 @@ describe('logger', () => {
   it('初始化后同时输出到 console.log', async () => {
     const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
     initLogger(dir)
+    setLogConfig({ level: 'debug', apiInfo: { accessDetails: true, prompt: true } })
     log('debug', 'DELETE', '后端', '本地', '删除模板 t1')
     expect(spy).toHaveBeenCalledTimes(1)
     expect(spy.mock.calls[0][0] as string).toMatch(/\[debug\] \[DELETE\] \[后端\] -> \[本地\] 删除模板 t1$/)
+  })
+})
+
+describe('logger level filter', () => {
+  it('低于配置 level 的日志不输出(不打印不写盘)', async () => {
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    initLogger(dir)
+    setLogConfig({ level: 'warn', apiInfo: { accessDetails: true, prompt: true } })
+    log('info', 'POST', '前端', '后端', '应被过滤')
+    log('warn', '500', '后端', '前端', '应输出')
+    await new Promise((r) => setTimeout(r, 80))
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy.mock.calls[0][0] as string).toMatch(/\[warn \] \[500   \] \[后端\] -> \[前端\] 应输出$/)
+  })
+
+  it('fatal 始终输出(最高级)', async () => {
+    const spy = vi.spyOn(console, 'log').mockImplementation(() => {})
+    initLogger(dir)
+    setLogConfig({ level: 'fatal', apiInfo: { accessDetails: true, prompt: true } })
+    log('fatal', '500', '后端', '前端', '崩溃')
+    expect(spy).toHaveBeenCalledTimes(1)
   })
 })

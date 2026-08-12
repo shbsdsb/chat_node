@@ -9,9 +9,10 @@ interface Props {
   onSend: (content: string) => void
   onStop: () => void
   onOpenSettings: () => void
+  onOpenTemplates: () => void
 }
 
-export default function ChatView({ conversation, streaming, isStreaming, error, onSend, onStop, onOpenSettings }: Props) {
+export default function ChatView({ conversation, streaming, isStreaming, error, onSend, onStop, onOpenSettings, onOpenTemplates }: Props) {
   const [input, setInput] = useState('')
 
   const send = () => {
@@ -44,6 +45,7 @@ export default function ChatView({ conversation, streaming, isStreaming, error, 
             {error.includes('API Key') && (
               <button onClick={onOpenSettings}>去设置</button>
             )}
+            {error.includes('模板') && <button onClick={onOpenTemplates}>去模板</button>}
           </div>
         )}
       </div>

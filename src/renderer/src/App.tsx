@@ -121,6 +121,7 @@ export default function App() {
         onSend={handleSend}
         onStop={handleStop}
         onOpenSettings={() => setShowSettings(true)}
+        onOpenTemplates={() => setShowTemplates(true)}
       />
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </div>

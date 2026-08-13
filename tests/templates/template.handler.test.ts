@@ -10,25 +10,34 @@ vi.mock('electron', () => ({
   }
 }))
 
-import { registerTemplatesIpc } from './templates'
-import type { Storage } from '../services/storage'
+import { registerTemplatesIpc } from '../../src/modules/templates/main/ipc/template.handler'
+import type { TemplateService } from '../../src/modules/templates/main/services/template.service'
+import type { SettingsService } from '../../src/modules/settings/main/services/settings.service'
 
-function fakeStorage(overrides: Partial<Storage> = {}): Storage {
+function fakeTemplates(overrides: Partial<TemplateService> = {}): TemplateService {
   return {
-    listConversations: vi.fn(),
-    createConversation: vi.fn(),
-    getConversation: vi.fn(),
-    deleteConversation: vi.fn(),
-    saveMessage: vi.fn(),
-    loadConfig: vi.fn(),
-    saveConfig: vi.fn(),
     listTemplates: vi.fn(),
     createTemplate: vi.fn(),
     getTemplate: vi.fn(),
     updateTemplate: vi.fn(),
     deleteTemplate: vi.fn(),
     ...overrides
-  } as unknown as Storage
+  } as unknown as TemplateService
+}
+
+function fakeSettings(overrides: Partial<Pick<SettingsService, 'loadConfig' | 'saveConfig'>> = {}) {
+  return {
+    loadConfig: vi.fn().mockResolvedValue({ apiKey: '', baseUrl: '', model: '', activeTemplateId: null, activeWorldBookId: null }),
+    saveConfig: vi.fn().mockResolvedValue(undefined),
+    ...overrides
+  }
+}
+
+function register(deps: { templates?: Partial<TemplateService>; settings?: Partial<Pick<SettingsService, 'loadConfig' | 'saveConfig'>> } = {}) {
+  registerTemplatesIpc({
+    templates: fakeTemplates(deps.templates),
+    settings: fakeSettings(deps.settings) as unknown as Pick<SettingsService, 'loadConfig' | 'saveConfig'>
+  })
 }
 
 const validTemplate = {
@@ -42,14 +51,14 @@ const validTemplate = {
 
 describe('templates ipc', () => {
   it('registers all template channels', () => {
-    registerTemplatesIpc(fakeStorage())
+    register()
     for (const ch of ['templates:list', 'templates:get', 'templates:create', 'templates:update', 'templates:delete', 'templates:setActive', 'templates:getActive']) {
       expect(handlers[ch]).toBeTypeOf('function')
     }
   })
 
   it('update rejects invalid template', async () => {
-    registerTemplatesIpc(fakeStorage())
+    register()
     await expect(
       (handlers['templates:update'] as (...a: unknown[]) => unknown)({}, { ...validTemplate, name: '  ' })
     ).rejects.toMatchObject({ code: 'ERR_INVALID_TEMPLATE' })
@@ -57,7 +66,7 @@ describe('templates ipc', () => {
 
   it('update persists valid template', async () => {
     const updateTemplate = vi.fn().mockResolvedValue(undefined)
-    registerTemplatesIpc(fakeStorage({ updateTemplate }))
+    register({ templates: { updateTemplate } })
     await (handlers['templates:update'] as (...a: unknown[]) => unknown)({}, validTemplate)
     expect(updateTemplate).toHaveBeenCalledWith(validTemplate)
   })
@@ -66,7 +75,7 @@ describe('templates ipc', () => {
     const loadConfig = vi.fn().mockResolvedValue({ apiKey: '', baseUrl: '', model: '', activeTemplateId: 't1' })
     const saveConfig = vi.fn().mockResolvedValue(undefined)
     const deleteTemplate = vi.fn().mockResolvedValue(undefined)
-    registerTemplatesIpc(fakeStorage({ loadConfig, saveConfig, deleteTemplate }))
+    register({ templates: { deleteTemplate }, settings: { loadConfig, saveConfig } })
     await (handlers['templates:delete'] as (...a: unknown[]) => unknown)({}, 't1')
     expect(saveConfig).toHaveBeenCalledWith(expect.objectContaining({ activeTemplateId: null }))
     expect(deleteTemplate).toHaveBeenCalledWith('t1')
@@ -75,14 +84,14 @@ describe('templates ipc', () => {
   it('delete does not clear activeTemplateId when deleting other template', async () => {
     const loadConfig = vi.fn().mockResolvedValue({ apiKey: '', baseUrl: '', model: '', activeTemplateId: 't1' })
     const saveConfig = vi.fn().mockResolvedValue(undefined)
-    registerTemplatesIpc(fakeStorage({ loadConfig, saveConfig }))
+    register({ settings: { loadConfig, saveConfig } })
     await (handlers['templates:delete'] as (...a: unknown[]) => unknown)({}, 't2')
     expect(saveConfig).not.toHaveBeenCalled()
   })
 
   it('setActive rejects missing template', async () => {
     const getTemplate = vi.fn().mockResolvedValue(null)
-    registerTemplatesIpc(fakeStorage({ getTemplate }))
+    register({ templates: { getTemplate } })
     await expect(
       (handlers['templates:setActive'] as (...a: unknown[]) => unknown)({}, 'nope')
     ).rejects.toMatchObject({ code: 'ERR_NO_TEMPLATE' })
@@ -90,14 +99,14 @@ describe('templates ipc', () => {
 
   it('setActive null clears activeTemplateId without lookup', async () => {
     const saveConfig = vi.fn().mockResolvedValue(undefined)
-    registerTemplatesIpc(fakeStorage({ saveConfig }))
+    register({ settings: { saveConfig } })
     await (handlers['templates:setActive'] as (...a: unknown[]) => unknown)({}, null)
     expect(saveConfig).toHaveBeenCalledWith(expect.objectContaining({ activeTemplateId: null }))
   })
 
   it('getActive returns activeTemplateId from config', async () => {
     const loadConfig = vi.fn().mockResolvedValue({ apiKey: '', baseUrl: '', model: '', activeTemplateId: 't9' })
-    registerTemplatesIpc(fakeStorage({ loadConfig }))
+    register({ settings: { loadConfig } })
     const id = await (handlers['templates:getActive'] as (...a: unknown[]) => unknown)({})
     expect(id).toBe('t9')
   })

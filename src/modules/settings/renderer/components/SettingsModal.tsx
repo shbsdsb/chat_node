@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react'
-import type { AppConfig, LogConfig, LogLevel } from '../../../shared/types'
+import type { AppConfig } from '../../shared/settings.types'
+import type { LogConfig, LogLevel } from '@core/logger/logger.types'
 
 interface Props {
   onClose: () => void

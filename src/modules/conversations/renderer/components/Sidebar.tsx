@@ -1,4 +1,4 @@
-import type { ConversationSummary } from '../../../shared/types'
+import type { ConversationSummary } from '../../shared/conversation.types'
 
 interface Props {
   conversations: ConversationSummary[]

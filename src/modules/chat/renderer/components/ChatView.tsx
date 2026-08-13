@@ -1,5 +1,5 @@
 import { FormEvent, useState } from 'react'
-import type { Conversation } from '../../../shared/types'
+import type { Conversation } from '@modules/conversations/shared/conversation.types'
 
 interface Props {
   conversation: Conversation | null

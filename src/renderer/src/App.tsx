@@ -1,32 +1,33 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import Sidebar from './components/Sidebar'
-import ChatView from './components/ChatView'
-import SettingsModal from './components/SettingsModal'
-import TemplatesView from './components/TemplatesView'
-import WorldBooksView from './components/WorldBooksView'
-import type { Conversation, ConversationSummary } from '../../shared/types'
+import { useEffect, useRef, useState } from 'react'
+import Sidebar from '@modules/conversations/renderer/components/Sidebar'
+import ChatView from '@modules/chat/renderer/components/ChatView'
+import SettingsModal from '@modules/settings/renderer/components/SettingsModal'
+import TemplatesView from '@modules/templates/renderer/components/TemplatesView'
+import WorldBooksView from '@modules/world-books/renderer/components/WorldBooksView'
+import { useConversationStore } from '@modules/conversations/renderer/store'
+import { useChatStore } from '@modules/chat/renderer/store'
+import { useChat } from '@modules/chat/renderer/hooks/useChat'
 
 export default function App() {
-  const [conversations, setConversations] = useState<ConversationSummary[]>([])
-  const [currentId, setCurrentId] = useState<string | null>(null)
-  const [current, setCurrent] = useState<Conversation | null>(null)
-  const [streaming, setStreaming] = useState('')
-  const [streamingId, setStreamingId] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
   const [showTemplates, setShowTemplates] = useState(false)
   const [showWorldBooks, setShowWorldBooks] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const streamingRef = useRef<Record<string, string>>({})
-  const currentIdRef = useRef<string | null>(null)
+
+  const conversations = useConversationStore((s) => s.conversations)
+  const currentId = useConversationStore((s) => s.currentId)
+  const current = useConversationStore((s) => s.current)
+  const setCurrentId = useConversationStore((s) => s.setCurrentId)
+  const refreshList = useConversationStore((s) => s.refreshList)
+  const loadCurrent = useConversationStore((s) => s.loadCurrent)
+
+  const streaming = useChatStore((s) => s.streaming)
+  const streamingId = useChatStore((s) => s.streamingId)
+  const error = useChatStore((s) => s.error)
+  const subscribeStream = useChatStore((s) => s.subscribeStream)
+
+  const { handleSend, handleStop } = useChat()
+
   const initedRef = useRef(false)
-
-  const refreshList = useCallback(async () => {
-    setConversations(await window.api.listConversations())
-  }, [])
-
-  useEffect(() => {
-    currentIdRef.current = currentId
-  }, [currentId])
 
   useEffect(() => {
     // React StrictMode 开发模式会双调用 effect,用 ref 去重,避免重复请求与重复日志
@@ -36,45 +37,12 @@ export default function App() {
   }, [refreshList])
 
   useEffect(() => {
-    if (currentId) {
-      window.api.getConversation(currentId).then(setCurrent)
-    } else {
-      setCurrent(null)
-    }
-  }, [currentId])
+    loadCurrent()
+  }, [currentId, loadCurrent])
 
   useEffect(() => {
-    const offDelta = window.api.onChatDelta(({ conversationId, delta }) => {
-      // 按会话隔离流式累积:多会话并发各自独立,互不污染/截断
-      streamingRef.current[conversationId] = (streamingRef.current[conversationId] ?? '') + delta
-      if (conversationId === currentIdRef.current) {
-        setStreamingId(conversationId)
-        setStreaming(streamingRef.current[conversationId])
-      }
-    })
-    const offDone = window.api.onChatDone(({ conversationId }) => {
-      delete streamingRef.current[conversationId]
-      if (conversationId === currentIdRef.current) {
-        setStreaming('')
-        setStreamingId(null)
-      }
-      // 视图与列表刷新由 handleSend 统一负责(sendChat 完成后执行),避免重复请求与重复日志
-    })
-    const offError = window.api.onChatError(({ conversationId, error: e }) => {
-      delete streamingRef.current[conversationId]
-      if (conversationId === currentIdRef.current) {
-        setStreaming('')
-        setStreamingId(null)
-        if (e.code !== 'ERR_CANCELLED') setError(e.message)
-      }
-      // 列表刷新由 handleSend 统一负责(sendChat 正常 resolve,错误经 chat:error 事件推送)
-    })
-    return () => {
-      offDelta()
-      offDone()
-      offError()
-    }
-  }, [refreshList])
+    return subscribeStream()
+  }, [subscribeStream])
 
   const handleNew = async () => {
     const conv = await window.api.createConversation()
@@ -86,22 +54,6 @@ export default function App() {
     await window.api.deleteConversation(id)
     if (id === currentId) setCurrentId(null)
     await refreshList()
-  }
-
-  const handleSend = async (content: string) => {
-    if (!currentId) return
-    setError(null)
-    const id = currentId
-    await window.api.sendChat(id, content)
-    // 发送期间用户可能已切换会话,仅在仍处于该会话时刷新视图
-    if (currentIdRef.current === id) {
-      setCurrent(await window.api.getConversation(id))
-    }
-    await refreshList()
-  }
-
-  const handleStop = async () => {
-    if (streamingId) await window.api.cancelChat(streamingId)
   }
 
   if (showTemplates) {

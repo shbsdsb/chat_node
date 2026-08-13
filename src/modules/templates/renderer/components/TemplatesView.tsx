@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { FixedEntryId, PromptEntry, PromptTemplate, PromptTemplateSummary } from '../../../shared/types'
+import type { FixedEntryId, PromptEntry, PromptTemplate, PromptTemplateSummary } from '../../shared/template.types'
 
 interface Props {
   onClose: () => void

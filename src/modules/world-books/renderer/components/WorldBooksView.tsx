@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { WorldBook, WorldBookAddress, WorldBookEntry, WorldBookSummary } from '../../../shared/types'
+import type { WorldBook, WorldBookAddress, WorldBookEntry, WorldBookSummary } from '../../shared/worldBook.types'
 
 interface Props {
   onClose: () => void

@@ -14,6 +14,7 @@ export default function App() {
   const [showSettings, setShowSettings] = useState(false)
   const [showTemplates, setShowTemplates] = useState(false)
   const [showWorldBooks, setShowWorldBooks] = useState(false)
+  const [mobileOpen, setMobileOpen] = useState(false)
 
   const conversations = useConversationStore((s) => s.conversations)
   const currentId = useConversationStore((s) => s.currentId)
@@ -46,16 +47,30 @@ export default function App() {
     return subscribeStream()
   }, [subscribeStream])
 
+  useEffect(() => {
+    const onResize = () => {
+      if (window.innerWidth > 768) setMobileOpen(false)
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
   const handleNew = async () => {
     const conv = await window.api.createConversation()
     await refreshList()
     setCurrentId(conv.id)
+    setMobileOpen(false)
   }
 
   const handleDelete = async (id: string) => {
     await window.api.deleteConversation(id)
     if (id === currentId) setCurrentId(null)
     await refreshList()
+  }
+
+  const handleSelect = (id: string) => {
+    setMobileOpen(false)
+    setCurrentId(id)
   }
 
   if (showTemplates) {
@@ -69,7 +84,8 @@ export default function App() {
       <Sidebar
         conversations={conversations}
         currentId={currentId}
-        onSelect={setCurrentId}
+        open={mobileOpen}
+        onSelect={handleSelect}
         onNew={handleNew}
         onDelete={handleDelete}
         onOpenSettings={() => setShowSettings(true)}
@@ -88,9 +104,10 @@ export default function App() {
         onOpenWorldBooks={() => setShowWorldBooks(true)}
         theme={theme}
         onToggleTheme={toggleTheme}
-        onToggleSidebar={() => {}}
+        onToggleSidebar={() => setMobileOpen((v) => !v)}
       />
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
+      {mobileOpen && <div className="overlay show" onClick={() => setMobileOpen(false)} />}
     </div>
   )
 }

@@ -178,6 +178,7 @@ body {
 
 .chat-list {
   margin-top: 32px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -919,3 +920,48 @@ body {
   font-family: inherit;
   resize: vertical;
 }
+
+/* ========== 移动端适配 ========== */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 15;
+  display: none;
+}
+
+.overlay.show {
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    transform: translateX(-100%);
+    box-shadow: var(--shadow-md);
+  }
+
+  .sidebar.open {
+    transform: translateX(0);
+  }
+
+  .btn-menu {
+    display: block;
+  }
+
+  .chat-title {
+    font-size: 16px;
+  }
+
+  .messages-container {
+    padding: 20px 16px 16px;
+  }
+
+  .input-area {
+    padding: 14px 16px 20px;
+  }
+}
+

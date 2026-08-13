@@ -203,6 +203,30 @@ describe('runChat', () => {
     expect(streamArg.messages[0]).toEqual({ role: 'system', content: '伊甸城' })
   })
 
+  it('forwards thinking deltas and saves thinking on assistant message', async () => {
+    const deps = fakeDeps({
+      settings: { loadConfig: vi.fn().mockResolvedValue({ apiKey: 'sk', baseUrl: 'http://x/v1', model: 'm', activeTemplateId: 't1', activeWorldBookId: 'b1' }) },
+      templates: { getTemplate: vi.fn().mockResolvedValue(template) },
+      worldBooks: { getWorldBook: vi.fn().mockResolvedValue(worldBook) },
+      conversations: { getConversation: vi.fn().mockResolvedValue(conv) }
+    })
+    const saveMessage = deps.conversations.saveMessage as ReturnType<typeof vi.fn>
+    const wc = fakeWc()
+    const stream = vi.fn(async (_o: unknown, _onDelta: (d: string) => void, onThinking?: (t: string) => void) => {
+      onThinking?.('思')
+      onThinking?.('考')
+      return '回复'
+    })
+
+    await runChat({ ...deps, stream: stream as never }, wc as never, 'c1', 'hello')
+
+    const deltas = wc.sent.filter((s) => s.channel === 'chat:delta')
+    expect(deltas).toHaveLength(2)
+    expect(deltas[0].payload).toEqual({ conversationId: 'c1', thinking: '思' })
+    expect(deltas[1].payload).toEqual({ conversationId: 'c1', thinking: '考' })
+    expect(saveMessage.mock.calls[1][1]).toMatchObject({ role: 'assistant', content: '回复', thinking: '思考' })
+  })
+
   it('ChatError is exported', () => {
     expect(new ChatError('ERR_API', 'x').code).toBe('ERR_API')
   })

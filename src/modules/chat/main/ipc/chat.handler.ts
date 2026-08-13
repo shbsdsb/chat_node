@@ -83,9 +83,14 @@ export async function runChat(
   await conversations.saveMessage(conversationId, userMessage)
 
   const startedAt = Date.now()
+  let thinkingText = ''
   const fullText = await stream(
     { apiKey: config.apiKey, baseUrl: config.baseUrl, model: config.model, messages, signal },
-    (delta) => wc.send(C.delta, { conversationId, delta })
+    (delta) => wc.send(C.delta, { conversationId, delta }),
+    (thinking) => {
+      thinkingText += thinking
+      wc.send(C.delta, { conversationId, thinking })
+    }
   )
   log('info', '200', '后端', '前端', `回复完成 total=${Date.now() - startedAt}ms`)
 
@@ -93,6 +98,7 @@ export async function runChat(
     id: crypto.randomUUID(),
     role: 'assistant' as const,
     content: fullText,
+    thinking: thinkingText || undefined,
     createdAt: Date.now()
   }
   await conversations.saveMessage(conversationId, assistantMessage)

@@ -144,12 +144,48 @@ registerAllIpc({
 - 各模块 service 使用 `core/storage/jsonStorage.service.ts` 的通用 JSON 读写原语,`DEFAULT_CONFIG` 移入 `settings.service.ts`。
 - `core/storage/jsonStorage.service.ts` 导出:`readJsonFile<T>`、`writeJsonFile<T>`、`ensureDir`、`listJsonFiles`、`deleteFile` 等纯工具。
 
+### 5.1 registerAllIpc 依赖注入闭环
+
+`src/main/registerAllIpc.ts` 是**依赖注入的唯一入口**,签名如下(直接注册即可,无需高阶"返回注册函数"形式——依赖已由参数注入,调用一次即完成注册,测试注入 fake deps 即可验证):
+
+```ts
+// src/main/registerAllIpc.ts
+export interface IpcDeps {
+  conversationService: ConversationService
+  templateService: TemplateService
+  worldBookService: WorldBookService
+  settingsService: SettingsService
+  stream: typeof streamChat
+}
+
+export function registerAllIpc(deps: IpcDeps): void {
+  registerConversationIpc(deps.conversationService)
+  registerTemplatesIpc(deps.templateService)
+  registerWorldBooksIpc(deps.worldBookService)
+  registerSettingsIpc(deps.settingsService)
+  registerChatIpc({ ...deps, stream: deps.stream })
+}
+```
+
+- `src/main/index.ts` 只做组装:`createXxxService(dataDir)` → `registerAllIpc(deps)`,不接触任何通道名。
+- 任何模块 handler 不得自行 `import` 其他模块的 service 实例,一律经 `IpcDeps` 注入,保证可测试性与单向依赖。
+
 ## 6. IPC 与 preload
 
 - **通道名保持不变**(`conversations:list/create/get/delete`、`templates:*`、`worldbooks:*`、`settings:*`、`logConfig:*`、`chat:send/cancel/delta/done/error`),常量收敛到各模块 `*.channels.ts`。
 - 各模块 `preload/index.ts` 导出 `xxxApi` 对象(类型 `XxxApi`),根 preload 组合 `{ ...conversationsApi, ...templatesApi, ...worldBooksApi, ...settingsApi, ...chatApi }` 后 `contextBridge.exposeInMainWorld('api', ...)`。
 - **对渲染进程 `window.api` 表面零变化**(现有组件无需改调用方式)。
 - `core/ipc/safeIpc.ts` 提供 `typedIpcMain.handle<Ch extends string, Args, Res>(channel, handler)` 泛型封装;`errorHandler.ts` 统一把 `ChatError` 转为 `{ code, message }` 结构(现有 `chat:error` 事件 payload 结构不变)。
+
+### 6.1 safeIpc 的边界(请求-响应 vs 事件推送)
+
+`safeIpc` 只封装 **请求-响应** 通道(`ipcMain.handle`):`conversations:*`、`templates:*`、`worldbooks:*`、`settings:*`、`logConfig:*`、`chat:send`、`chat:cancel`。
+
+**`chat:delta` / `chat:done` / `chat:error` 是主进程 → 渲染进程的单向事件推送,必须经 `webContents.send` 发送,不经过 `safeIpc`**(与现状 `chat.ts` 中 `wc.send(...)` 一致)。约束:
+
+- `chat.handler.ts` 从 `event.sender` 取得 `WebContents`,在 `streamChat` 的 delta 回调与成功/失败分支中 `wc.send('chat:delta'/'chat:done'/'chat:error', payload)`;
+- `safeIpc` 与 `errorHandler` 不得拦截或改写这三个事件通道;
+- 事件 payload 结构保持现状(`ChatDeltaPayload`/`ChatDonePayload`/`ChatErrorPayload` 不变)。
 
 ## 7. 测试组织(根目录 `tests/`)
 
@@ -182,18 +218,26 @@ tests/settings/settings.service.test.ts
 
 ## 8. 渲染层完整重构
 
+### 8.1 Zustand 模式:独立 Store(非切片 Store)
+
+- 每个模块一个**独立** `create<State>()(...)` store(`useChatStore`、`useConversationStore`),互不合并状态;
+- 根 `renderer/src/store/index.ts` **仅聚合再导出**(`export { useChatStore } from '@modules/chat/renderer/store'` 等),**不使用** zustand `combine`/slice 中间件合并状态——避免单根 store 的隐式切片耦合,保持模块独立可测试;
+- 跨模块状态联动(如发送完成后刷新会话列表):在 `useChat` 中调用 `useConversationStore.getState().refreshList()`(zustand 允许在 React 外调用 store 方法),依赖方向与 §4 一致(chat → conversations)。
+
 - `useChatStore`(chat 模块, Zustand):`streaming`/`streamingId`/`error` 状态 + 流式订阅副作用(从 App.tsx 迁出)。
 - `useConversationStore`(conversations 模块, Zustand):`conversations`/`currentId`/`current` + CRUD actions(从 App.tsx 迁出)。
 - `useChat` hook(chat 模块):`handleSend`/`handleStop` 逻辑(从 App.tsx 迁出)。
 - `App.tsx`:只剩布局 + Tab 切换 + 弹窗开关(弹窗状态可留 App 本地 state)。
-- 根 `renderer/src/store/index.ts`:用 zustand 组合导出各模块 store。
 
 ## 9. 配置变更
 
 - `package.json`:新增依赖 **zustand**(用户已批准)。
 - `electron.vite.config.ts`:`resolve.alias` 配 `@core → src/core`、`@modules → src/modules`(不配 @shared)。
+- **`vitest.config.ts`:`resolve.alias` 必须同步配 `@core`、`@modules`**(vitest 使用独立 vite 配置,不继承 electron.vite.config.ts;否则测试中 `import '@core/...'`/`import '@modules/...'` 直接 `Cannot find module`)。同时 `include` 改为 `tests/**/*.test.ts`。
 - `tsconfig.node.json`:include 改为 `src/core/**`、`src/modules/**/main`、`src/modules/**/preload`、`src/main/**`、`src/preload/**`、`tests/**` + `paths`。
 - `tsconfig.web.json`:include 改为 `src/renderer/**`、`src/modules/**/renderer`、`src/modules/**/shared`、`src/preload/**`(取 Window.api 声明)+ `paths`。
+
+**别名三处同步**(electron.vite.config.ts / vitest.config.ts / tsconfig.node.json + tsconfig.web.json 的 paths),任何一处改动须同步其余,避免"构建通过但测试/类型检查报错"。
 
 ## 10. 行为保证
 
@@ -214,7 +258,18 @@ tests/settings/settings.service.test.ts
 
 | 风险 | 缓解 |
 |---|---|
-| 一次性大迁移改动面大 | 一次提交内完成全部迁移,但文件创建按依赖序进行:core → 各模块 main/services → ipc → preload → renderer;每创建一批即运行 `npm run typecheck` + `npm test` 收敛错误,最终统一提交 |
+| 一次性大迁移改动面大 | 见 §12.1 迁移执行顺序:先落地别名与依赖,再逐模块迁移;每完成一个模块立即 `npm run typecheck` + `npm test` 收敛,最终统一提交 |
 | `Window.api` 类型拆解破坏渲染层类型 | 根 preload 组合出 `RootApi` 并 `declare global`,保持渲染层 `window.api` 类型完整 |
 | `storage.test.ts` 拆分遗漏用例 | 逐条对照现有测试断言,保证覆盖读/写/排序/默认配置等场景 |
 | Zustand 引入依赖失败(网络受限) | 若 `npm install` 受阻,单独与用户确认离线安装方式 |
+| 别名三处不同步导致"构建过、测试挂" | 以 §9 的"别名三处同步"约束执行,迁移第一步先配齐并验证 |
+
+### 12.1 迁移执行顺序(别名先行,避免中途 typecheck 持续报错)
+
+1. **基础落地**:安装 zustand;三处配置(`electron.vite.config.ts` / `vitest.config.ts` / 两个 tsconfig)配齐 `@core`、`@modules` 别名与 include;建立 `src/core/`、`src/modules/` 骨架。
+2. **core 层**:迁移 `logger`(含 `logger.types.ts`)、新建 `jsonStorage.service.ts`、`safeIpc.ts`、`errorHandler.ts`、`global.d.ts`;同步迁移 `logger.test.ts`、拆分 `jsonStorage.test.ts` → `npm run typecheck` + `npm test` 绿。
+3. **逐模块迁移**(每模块内按 shared 类型 → main/services → ipc → preload → renderer 顺序,完成后立即 typecheck + test 收敛):
+   `conversations` → `templates` → `world-books` → `settings` → `chat`(chat 依赖前四者的 service)。
+4. **组装层**:`src/main/registerAllIpc.ts` + `src/main/index.ts`、根 `src/preload/index.ts`(组合 `RootApi` + `declare global`)。
+5. **渲染层重构**:各模块 renderer store/hooks/组件迁移 → 根 `store/index.ts`、`App.tsx` 精简。
+6. **收尾**:删除 `src/shared/`、`src/main/services/`、`src/main/ipc/` 旧目录;全量 `npm run typecheck` + `npm test` + `npm run build` 验证,统一提交。

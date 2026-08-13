@@ -23,7 +23,6 @@
     "src/modules/**/preload/**/*",
     "src/modules/**/main/ipc/*.channels.ts",
     "src/preload/**/*",
-    "src/shared/**/*",
     "src/core/logger/**/*"
   ]
 }

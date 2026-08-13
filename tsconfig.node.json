@@ -16,5 +16,15 @@
       "@modules/*": ["./src/modules/*"]
     }
   },
-  "include": ["electron.vite.config.ts", "vitest.config.ts", "src/core/**/*", "src/modules/**/*", "src/main/**/*", "src/preload/**/*", "src/shared/**/*", "tests/**/*"]
+  "include": [
+    "electron.vite.config.ts",
+    "vitest.config.ts",
+    "src/core/**/*",
+    "src/modules/**/main/**/*",
+    "src/modules/**/preload/**/*",
+    "src/modules/**/shared/**/*",
+    "src/main/**/*",
+    "src/preload/**/*",
+    "tests/**/*"
+  ]
 }

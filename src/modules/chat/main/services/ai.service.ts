@@ -74,7 +74,7 @@ export async function streamChat(
         full += content
         onDelta(content)
       }
-      const thinking = (delta as { reasoning_content?: string | null }).reasoning_content
+      const thinking = (delta as { reasoning_content?: string | null } | undefined)?.reasoning_content
       if (thinking) onThinking?.(thinking)
     }
     log('info', '200', '外部', '后端', `200 OK in ${Date.now() - startedAt}ms`)

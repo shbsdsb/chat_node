@@ -14,9 +14,15 @@ vi.mock('openai', () => ({
   }
 }))
 
-async function* fakeStream(chunks: Array<{ content?: string; reasoning_content?: string } | string>): AsyncGenerator<{ choices: { delta: { content?: string; reasoning_content?: string } }[] }> {
+type StreamChunk =
+  | { content?: string; reasoning_content?: string }
+  | string
+  | { choices: { delta?: { content?: string; reasoning_content?: string } }[] }
+
+async function* fakeStream(chunks: StreamChunk[]): AsyncGenerator<{ choices: { delta?: { content?: string; reasoning_content?: string } }[] }> {
   for (const c of chunks) {
     if (typeof c === 'string') yield { choices: [{ delta: { content: c } }] }
+    else if ('choices' in c) yield c
     else yield { choices: [{ delta: c }] }
   }
 }
@@ -89,6 +95,22 @@ describe('streamChat', () => {
     // onThinking 缺省(undefined)时安全:thinking 存在也不抛错
     mockCreate.mockResolvedValue(fakeStream([{ reasoning_content: 't', content: 'ok' }]))
     await expect(streamChat(opts, () => {})).resolves.toBe('ok')
+  })
+
+  it('empty choices frame does not abort the stream', async () => {
+    mockCreate.mockResolvedValue(fakeStream([{ choices: [] }, { content: '好' }]))
+    const thinks: string[] = []
+    const full = await streamChat(opts, () => {}, (t) => thinks.push(t))
+    expect(thinks).toEqual([])
+    expect(full).toBe('好')
+  })
+
+  it('empty delta frame does not abort the stream', async () => {
+    mockCreate.mockResolvedValue(fakeStream([{ choices: [{ delta: {} }] }, { content: '好' }]))
+    const thinks: string[] = []
+    const full = await streamChat(opts, () => {}, (t) => thinks.push(t))
+    expect(thinks).toEqual([])
+    expect(full).toBe('好')
   })
 })
 

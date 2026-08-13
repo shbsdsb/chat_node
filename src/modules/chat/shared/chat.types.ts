@@ -1,6 +1,6 @@
 export interface ChatDeltaPayload {
   conversationId: string
-  delta: string
+  delta?: string
   thinking?: string
 }
 

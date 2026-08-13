@@ -99,7 +99,7 @@ export default function ChatView({ conversation, streaming, thinking, isStreamin
             </div>
           </div>
         ))}
-        {isStreaming && !streaming && (
+        {isStreaming && !streaming && !thinking && (
           <div className="message-row left">
             <div className="typing-indicator">
               <span />
@@ -108,11 +108,11 @@ export default function ChatView({ conversation, streaming, thinking, isStreamin
             </div>
           </div>
         )}
-        {isStreaming && streaming && (
+        {isStreaming && (streaming || thinking) && (
           <div className="message-row left">
             <div className="bubble-wrapper">
               {thinking && <ThinkingBlock text={thinking} />}
-              <div className="bubble left">{streaming}</div>
+              {streaming && <div className="bubble left">{streaming}</div>}
             </div>
           </div>
         )}

@@ -10,32 +10,34 @@ vi.mock('electron', () => ({
   }
 }))
 
-import { registerWorldBooksIpc } from './worldbooks'
-import type { Storage } from '../services/storage'
+import { registerWorldBooksIpc } from '../../src/modules/world-books/main/ipc/worldBook.handler'
+import type { WorldBookService } from '../../src/modules/world-books/main/services/worldBook.service'
+import type { SettingsService } from '../../src/modules/settings/main/services/settings.service'
 
-function fakeStorage(overrides: Partial<Storage> = {}): Storage {
+function fakeWorldBooks(overrides: Partial<WorldBookService> = {}): WorldBookService {
   return {
-    listConversations: vi.fn(),
-    createConversation: vi.fn(),
-    getConversation: vi.fn(),
-    deleteConversation: vi.fn(),
-    saveMessage: vi.fn(),
-    loadConfig: vi.fn(),
-    saveConfig: vi.fn(),
-    listTemplates: vi.fn(),
-    createTemplate: vi.fn(),
-    getTemplate: vi.fn(),
-    updateTemplate: vi.fn(),
-    deleteTemplate: vi.fn(),
     listWorldBooks: vi.fn(),
     createWorldBook: vi.fn(),
     getWorldBook: vi.fn(),
     updateWorldBook: vi.fn(),
     deleteWorldBook: vi.fn(),
-    loadLogConfig: vi.fn(),
-    saveLogConfig: vi.fn(),
     ...overrides
-  } as unknown as Storage
+  } as unknown as WorldBookService
+}
+
+function fakeSettings(overrides: Partial<Pick<SettingsService, 'loadConfig' | 'saveConfig'>> = {}) {
+  return {
+    loadConfig: vi.fn().mockResolvedValue({ apiKey: '', baseUrl: '', model: '', activeTemplateId: null, activeWorldBookId: null }),
+    saveConfig: vi.fn().mockResolvedValue(undefined),
+    ...overrides
+  }
+}
+
+function register(deps: { worldBooks?: Partial<WorldBookService>; settings?: Partial<Pick<SettingsService, 'loadConfig' | 'saveConfig'>> } = {}) {
+  registerWorldBooksIpc({
+    worldBooks: fakeWorldBooks(deps.worldBooks),
+    settings: fakeSettings(deps.settings) as unknown as Pick<SettingsService, 'loadConfig' | 'saveConfig'>
+  })
 }
 
 const validWorldBook = {
@@ -48,14 +50,14 @@ const validWorldBook = {
 
 describe('worldbooks ipc', () => {
   it('registers all worldbook channels', () => {
-    registerWorldBooksIpc(fakeStorage())
+    register()
     for (const ch of ['worldbooks:list', 'worldbooks:get', 'worldbooks:create', 'worldbooks:update', 'worldbooks:delete', 'worldbooks:setActive', 'worldbooks:getActive']) {
       expect(handlers[ch]).toBeTypeOf('function')
     }
   })
 
   it('update rejects invalid world book', async () => {
-    registerWorldBooksIpc(fakeStorage())
+    register()
     await expect(
       (handlers['worldbooks:update'] as (...a: unknown[]) => unknown)({}, { ...validWorldBook, name: '  ' })
     ).rejects.toMatchObject({ code: 'ERR_INVALID_WORLD_BOOK' })
@@ -63,7 +65,7 @@ describe('worldbooks ipc', () => {
 
   it('update persists valid world book', async () => {
     const updateWorldBook = vi.fn().mockResolvedValue(undefined)
-    registerWorldBooksIpc(fakeStorage({ updateWorldBook }))
+    register({ worldBooks: { updateWorldBook } })
     await (handlers['worldbooks:update'] as (...a: unknown[]) => unknown)({}, validWorldBook)
     expect(updateWorldBook).toHaveBeenCalledWith(validWorldBook)
   })
@@ -72,7 +74,7 @@ describe('worldbooks ipc', () => {
     const loadConfig = vi.fn().mockResolvedValue({ apiKey: '', baseUrl: '', model: '', activeTemplateId: null, activeWorldBookId: 'b1' })
     const saveConfig = vi.fn().mockResolvedValue(undefined)
     const deleteWorldBook = vi.fn().mockResolvedValue(undefined)
-    registerWorldBooksIpc(fakeStorage({ loadConfig, saveConfig, deleteWorldBook }))
+    register({ worldBooks: { deleteWorldBook }, settings: { loadConfig, saveConfig } })
     await (handlers['worldbooks:delete'] as (...a: unknown[]) => unknown)({}, 'b1')
     expect(saveConfig).toHaveBeenCalledWith(expect.objectContaining({ activeWorldBookId: null }))
     expect(deleteWorldBook).toHaveBeenCalledWith('b1')
@@ -80,7 +82,7 @@ describe('worldbooks ipc', () => {
 
   it('setActive rejects missing world book', async () => {
     const getWorldBook = vi.fn().mockResolvedValue(null)
-    registerWorldBooksIpc(fakeStorage({ getWorldBook }))
+    register({ worldBooks: { getWorldBook } })
     await expect(
       (handlers['worldbooks:setActive'] as (...a: unknown[]) => unknown)({}, 'nope')
     ).rejects.toMatchObject({ code: 'ERR_NO_WORLD_BOOK' })
@@ -88,14 +90,14 @@ describe('worldbooks ipc', () => {
 
   it('setActive null clears activeWorldBookId without lookup', async () => {
     const saveConfig = vi.fn().mockResolvedValue(undefined)
-    registerWorldBooksIpc(fakeStorage({ saveConfig }))
+    register({ settings: { saveConfig } })
     await (handlers['worldbooks:setActive'] as (...a: unknown[]) => unknown)({}, null)
     expect(saveConfig).toHaveBeenCalledWith(expect.objectContaining({ activeWorldBookId: null }))
   })
 
   it('getActive returns activeWorldBookId from config', async () => {
     const loadConfig = vi.fn().mockResolvedValue({ apiKey: '', baseUrl: '', model: '', activeTemplateId: null, activeWorldBookId: 'b9' })
-    registerWorldBooksIpc(fakeStorage({ loadConfig }))
+    register({ settings: { loadConfig } })
     const id = await (handlers['worldbooks:getActive'] as (...a: unknown[]) => unknown)({})
     expect(id).toBe('b9')
   })

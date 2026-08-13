@@ -16,5 +16,14 @@
       "@modules/*": ["./src/modules/*"]
     }
   },
-  "include": ["src/renderer/**/*", "src/modules/**/*", "src/preload/**/*", "src/shared/**/*"]
+  "include": [
+    "src/renderer/**/*",
+    "src/modules/**/renderer/**/*",
+    "src/modules/**/shared/**/*",
+    "src/modules/**/preload/**/*",
+    "src/modules/**/main/ipc/*.channels.ts",
+    "src/preload/**/*",
+    "src/shared/**/*",
+    "src/core/logger/**/*"
+  ]
 }

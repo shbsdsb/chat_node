@@ -24,6 +24,7 @@ export default function App() {
   const loadCurrent = useConversationStore((s) => s.loadCurrent)
 
   const streaming = useChatStore((s) => s.streaming)
+  const thinking = useChatStore((s) => s.thinking)
   const streamingId = useChatStore((s) => s.streamingId)
   const error = useChatStore((s) => s.error)
   const subscribeStream = useChatStore((s) => s.subscribeStream)
@@ -95,6 +96,7 @@ export default function App() {
       <ChatView
         conversation={current}
         streaming={streaming}
+        thinking={thinking}
         isStreaming={streamingId === currentId && currentId !== null}
         error={error}
         onSend={handleSend}

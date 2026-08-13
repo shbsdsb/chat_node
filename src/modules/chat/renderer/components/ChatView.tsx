@@ -4,6 +4,7 @@ import type { Conversation } from '@modules/conversations/shared/conversation.ty
 interface Props {
   conversation: Conversation | null
   streaming: string
+  thinking: string
   isStreaming: boolean
   error: string | null
   theme: 'light' | 'dark'
@@ -16,11 +17,24 @@ interface Props {
   onToggleSidebar?: () => void
 }
 
+function ThinkingBlock({ text }: { text: string }) {
+  const [open, setOpen] = useState(true)
+  return (
+    <div className="thinking-block">
+      <button type="button" className="thinking-toggle" onClick={() => setOpen((v) => !v)}>
+        <span className="thinking-title">思考过程</span>
+        <span className="thinking-arrow">{open ? '▾' : '▸'}</span>
+      </button>
+      {open && <div className="thinking-content">{text}</div>}
+    </div>
+  )
+}
+
 function formatTime(ts: number): string {
   return new Date(ts).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
 
-export default function ChatView({ conversation, streaming, isStreaming, error, theme, onToggleTheme, onSend, onStop, onOpenSettings, onOpenTemplates, onOpenWorldBooks, onToggleSidebar }: Props) {
+export default function ChatView({ conversation, streaming, thinking, isStreaming, error, theme, onToggleTheme, onSend, onStop, onOpenSettings, onOpenTemplates, onOpenWorldBooks, onToggleSidebar }: Props) {
   const [input, setInput] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -79,6 +93,7 @@ export default function ChatView({ conversation, streaming, isStreaming, error, 
         {messages.map((m) => (
           <div key={m.id} className={`message-row ${m.role === 'user' ? 'right' : 'left'}`}>
             <div className="bubble-wrapper">
+              {m.role === 'assistant' && m.thinking ? <ThinkingBlock text={m.thinking} /> : null}
               <div className={`bubble ${m.role === 'user' ? 'right' : 'left'}`}>{m.content}</div>
               <div className="timestamp">{formatTime(m.createdAt)}</div>
             </div>
@@ -95,7 +110,10 @@ export default function ChatView({ conversation, streaming, isStreaming, error, 
         )}
         {isStreaming && streaming && (
           <div className="message-row left">
-            <div className="bubble left">{streaming}</div>
+            <div className="bubble-wrapper">
+              {thinking && <ThinkingBlock text={thinking} />}
+              <div className="bubble left">{streaming}</div>
+            </div>
           </div>
         )}
         {error && (

@@ -14,9 +14,10 @@ vi.mock('openai', () => ({
   }
 }))
 
-async function* fakeStream(chunks: string[]): AsyncGenerator<{ choices: { delta: { content?: string } }[] }> {
+async function* fakeStream(chunks: Array<{ content?: string; reasoning_content?: string } | string>): AsyncGenerator<{ choices: { delta: { content?: string; reasoning_content?: string } }[] }> {
   for (const c of chunks) {
-    yield { choices: [{ delta: { content: c } }] }
+    if (typeof c === 'string') yield { choices: [{ delta: { content: c } }] }
+    else yield { choices: [{ delta: c }] }
   }
 }
 
@@ -61,6 +62,33 @@ describe('streamChat', () => {
     await expect(streamChat({ ...opts, signal: ac.signal }, () => {})).rejects.toMatchObject({
       code: 'ERR_CANCELLED'
     })
+  })
+
+  it('streams reasoning_content into onThinking separately from content', async () => {
+    mockCreate.mockResolvedValue(
+      fakeStream([
+        { reasoning_content: '先', content: '你' },
+        { reasoning_content: '思考', content: '好' },
+        { content: '!' }
+      ])
+    )
+    const deltas: string[] = []
+    const thinks: string[] = []
+    const full = await streamChat(opts, (d) => deltas.push(d), (t) => thinks.push(t))
+    expect(deltas).toEqual(['你', '好', '!'])
+    expect(thinks).toEqual(['先', '思考'])
+    expect(full).toBe('你好!')
+  })
+
+  it('skips chunks without reasoning_content and tolerates missing onThinking', async () => {
+    mockCreate.mockResolvedValue(fakeStream([{ content: 'ok' }]))
+    const thinks: string[] = []
+    const full = await streamChat(opts, () => {}, (t) => thinks.push(t))
+    expect(thinks).toEqual([])
+    expect(full).toBe('ok')
+    // onThinking 缺省(undefined)时安全:thinking 存在也不抛错
+    mockCreate.mockResolvedValue(fakeStream([{ reasoning_content: 't', content: 'ok' }]))
+    await expect(streamChat(opts, () => {})).resolves.toBe('ok')
   })
 })
 

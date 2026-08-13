@@ -26,7 +26,11 @@ export class ChatError extends Error {
   }
 }
 
-export async function streamChat(opts: ChatOptions, onDelta: (delta: string) => void): Promise<string> {
+export async function streamChat(
+  opts: ChatOptions,
+  onDelta: (delta: string) => void,
+  onThinking?: (delta: string) => void
+): Promise<string> {
   if (!opts.apiKey) {
     throw new ChatError('ERR_NO_CONFIG', '未配置 API Key,请先在设置中填写')
   }
@@ -64,11 +68,14 @@ export async function streamChat(opts: ChatOptions, onDelta: (delta: string) => 
     )
     let full = ''
     for await (const chunk of stream) {
-      const delta = chunk.choices[0]?.delta?.content
-      if (delta) {
-        full += delta
-        onDelta(delta)
+      const delta = chunk.choices[0]?.delta
+      const content = delta?.content
+      if (content) {
+        full += content
+        onDelta(content)
       }
+      const thinking = (delta as { reasoning_content?: string | null }).reasoning_content
+      if (thinking) onThinking?.(thinking)
     }
     log('info', '200', '外部', '后端', `200 OK in ${Date.now() - startedAt}ms`)
     return full

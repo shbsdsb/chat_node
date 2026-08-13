@@ -571,18 +571,23 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  z-index: 30;
 }
 
 .modal {
   width: 400px;
-  background: #fff;
-  border-radius: 10px;
+  max-width: calc(100vw - 32px);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   padding: 20px;
+  box-shadow: var(--shadow-md);
 }
 
 .modal h2 {
   margin-bottom: 16px;
   font-size: 18px;
+  color: var(--text-main);
 }
 
 .modal form {
@@ -596,14 +601,25 @@ body {
   flex-direction: column;
   gap: 4px;
   font-size: 13px;
-  color: #4e5560;
+  color: var(--text-secondary);
 }
 
 .modal input {
-  border: 1px solid #d6d8dc;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px;
   font-size: 14px;
+  background: var(--bg);
+  color: var(--text-main);
+}
+
+.modal select {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px;
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--text-main);
 }
 
 .modal-actions {
@@ -621,16 +637,17 @@ body {
 }
 
 .modal-actions button[type='button'] {
-  background: #f0f1f3;
+  background: var(--bg-secondary);
+  color: var(--text-main);
 }
 
 .modal-actions button[type='submit'] {
-  background: #2563eb;
+  background: var(--primary);
   color: #fff;
 }
 
 .modal-section {
-  border-top: 1px solid #e5e6eb;
+  border-top: 1px solid var(--border);
   padding-top: 12px;
   display: flex;
   flex-direction: column;
@@ -655,8 +672,8 @@ body {
 .tpl-sidebar {
   width: 240px;
   min-width: 240px;
-  background: #ffffff;
-  border-right: 1px solid #e5e6eb;
+  background: var(--bg);
+  border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
 }
@@ -666,7 +683,7 @@ body {
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border-bottom: 1px solid #e5e6eb;
+  border-bottom: 1px solid var(--border);
 }
 
 .tpl-sidebar-header h2 {
@@ -684,11 +701,12 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  border-bottom: 1px solid #f0f1f3;
+  border-bottom: 1px solid var(--border);
 }
 
 .tpl-item.active {
-  background: #e8f0fe;
+  background: var(--primary-soft);
+  color: var(--primary);
 }
 
 .tpl-name {
@@ -714,7 +732,7 @@ body {
 
 .tpl-actions button {
   border: none;
-  background: #f0f1f3;
+  background: var(--bg-secondary);
   border-radius: 4px;
   padding: 2px 8px;
   font-size: 12px;
@@ -723,21 +741,21 @@ body {
 
 .tpl-footer {
   padding: 12px;
-  border-top: 1px solid #e5e6eb;
+  border-top: 1px solid var(--border);
 }
 
 .tpl-editor {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: #fafbfc;
+  background: var(--bg-secondary);
   padding: 20px;
   overflow-y: auto;
 }
 
 .tpl-empty {
   margin: auto;
-  color: #9aa0a8;
+  color: var(--text-muted);
 }
 
 .tpl-editor-header {
@@ -750,16 +768,17 @@ body {
 .tpl-name-input {
   font-size: 18px;
   font-weight: 600;
-  border: 1px solid #d6d8dc;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px 10px;
-  background: #fff;
+  background: var(--bg);
+  color: var(--text-main);
   width: 320px;
 }
 
 .tpl-hint {
   font-size: 12px;
-  color: #9aa0a8;
+  color: var(--text-muted);
 }
 
 .tpl-entries {
@@ -772,40 +791,44 @@ body {
   display: flex;
   gap: 8px;
   align-items: flex-start;
-  background: #fff;
-  border: 1px solid #e5e6eb;
+  background: var(--bg);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px;
 }
 
 .entry-row select {
-  border: 1px solid #d6d8dc;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 6px;
   font-size: 13px;
   min-width: 96px;
+  background: var(--bg);
+  color: var(--text-main);
 }
 
 .entry-row textarea {
   flex: 1;
   resize: vertical;
   min-height: 60px;
-  border: 1px solid #d6d8dc;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px;
   font-size: 14px;
   font-family: inherit;
+  background: var(--bg);
+  color: var(--text-main);
 }
 
 .entry-fixed {
-  background: #f5f6f8;
+  background: var(--bg-secondary);
   align-items: center;
 }
 
 .entry-fixed-label {
   flex: 1;
   font-size: 13px;
-  color: #6b7280;
+  color: var(--text-muted);
   font-family: Consolas, monospace;
 }
 
@@ -815,13 +838,14 @@ body {
 }
 
 .entry-actions button {
-  border: 1px solid #d6d8dc;
-  background: #fff;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
   border-radius: 4px;
   width: 28px;
   height: 28px;
   cursor: pointer;
   font-size: 12px;
+  color: var(--text-secondary);
 }
 
 .entry-actions button:disabled {
@@ -835,20 +859,21 @@ body {
 
 .add-entry-btn {
   align-self: flex-start;
-  border: 1px dashed #c6cbd4;
-  background: #fff;
+  border: 1px dashed var(--border);
+  background: var(--bg);
   border-radius: 8px;
   padding: 8px 16px;
   cursor: pointer;
   font-size: 14px;
+  color: var(--text-secondary);
 }
 
 .wb-entry {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: #fff;
-  border: 1px solid #e5e6eb;
+  background: var(--bg);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px;
 }
@@ -861,17 +886,21 @@ body {
 
 .wb-name-input {
   flex: 1;
-  border: 1px solid #d6d8dc;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 6px 8px;
   font-size: 13px;
+  background: var(--bg);
+  color: var(--text-main);
 }
 
 .wb-entry-head select {
-  border: 1px solid #d6d8dc;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 6px;
   font-size: 13px;
+  background: var(--bg);
+  color: var(--text-main);
 }
 
 .wb-mode {
@@ -892,10 +921,12 @@ body {
 
 .wb-order input {
   width: 56px;
-  border: 1px solid #d6d8dc;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 6px;
   font-size: 13px;
+  background: var(--bg);
+  color: var(--text-main);
 }
 
 .wb-keywords {
@@ -905,20 +936,24 @@ body {
 
 .wb-kw-input {
   flex: 1;
-  border: 1px solid #d6d8dc;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 6px 8px;
   font-size: 13px;
+  background: var(--bg);
+  color: var(--text-main);
 }
 
 .wb-content {
   min-height: 72px;
-  border: 1px solid #d6d8dc;
+  border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px;
   font-size: 14px;
   font-family: inherit;
   resize: vertical;
+  background: var(--bg);
+  color: var(--text-main);
 }
 
 /* ========== 移动端适配 ========== */

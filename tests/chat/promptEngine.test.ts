@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { buildMessages, migrateTemplate, validateTemplate } from './promptEngine'
-import { ChatError } from './ai'
-import type { Message } from './storage'
-import type { PromptTemplate, WorldBook, WorldBookEntry } from '../../shared/types'
+import { buildMessages, migrateTemplate, validateTemplate } from '../../src/modules/chat/main/services/promptEngine.service'
+import { ChatError } from '../../src/modules/chat/main/services/ai.service'
+import type { Message } from '../../src/modules/conversations/shared/conversation.types'
+import type { PromptTemplate } from '../../src/modules/templates/shared/template.types'
+import type { WorldBook, WorldBookEntry } from '../../src/modules/world-books/shared/worldBook.types'
 
 function makeTemplate(overrides: Partial<PromptTemplate> = {}): PromptTemplate {
   return {

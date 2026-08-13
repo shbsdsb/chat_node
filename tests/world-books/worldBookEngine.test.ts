@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ADDRESS_ROLE, collectEntries, parseKeywords, shouldInsert, validateWorldBook } from './worldBookEngine'
-import type { WorldBook, WorldBookEntry } from '../../shared/types'
+import { ADDRESS_ROLE, collectEntries, parseKeywords, shouldInsert, validateWorldBook } from '../../src/modules/world-books/main/services/worldBookEngine.service'
+import type { WorldBook, WorldBookEntry } from '../../src/modules/world-books/shared/worldBook.types'
 
 function entry(overrides: Partial<WorldBookEntry> = {}): WorldBookEntry {
   return {

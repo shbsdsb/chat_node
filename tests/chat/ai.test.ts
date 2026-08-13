@@ -2,8 +2,8 @@ import { mkdtemp, rm } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ChatError, streamChat } from './ai'
-import { initLogger, setLogConfig } from './logger'
+import { ChatError, streamChat } from '../../src/modules/chat/main/services/ai.service'
+import { initLogger, setLogConfig } from '../../src/core/logger/logger.service'
 
 const { mockCreate } = vi.hoisted(() => ({ mockCreate: vi.fn() }))
 

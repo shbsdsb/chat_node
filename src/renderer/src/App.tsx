@@ -7,8 +7,10 @@ import WorldBooksView from '@modules/world-books/renderer/components/WorldBooksV
 import { useConversationStore } from '@modules/conversations/renderer/store'
 import { useChatStore } from '@modules/chat/renderer/store'
 import { useChat } from '@modules/chat/renderer/hooks/useChat'
+import { useTheme } from './useTheme'
 
 export default function App() {
+  useTheme()
   const [showSettings, setShowSettings] = useState(false)
   const [showTemplates, setShowTemplates] = useState(false)
   const [showWorldBooks, setShowWorldBooks] = useState(false)

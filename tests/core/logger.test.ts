@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { initLogger, log, logBlock, setLogConfig } from './logger'
+import { initLogger, log, logBlock, setLogConfig } from '../../src/core/logger/logger.service'
 
 let dir: string
 

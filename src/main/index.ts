@@ -1,9 +1,13 @@
 import { app, BrowserWindow, shell } from 'electron'
 import { join } from 'path'
 import { getDataDir } from './config'
-import { createStorage } from './services/storage'
-import { registerIpcHandlers } from './ipc'
-import { initLogger } from './services/logger'
+import { registerAllIpc } from './registerAllIpc'
+import { initLogger } from '@core/logger/logger.service'
+import { createConversationService } from '@modules/conversations/main/services/conversation.service'
+import { createTemplateService } from '@modules/templates/main/services/template.service'
+import { createWorldBookService } from '@modules/world-books/main/services/worldBook.service'
+import { createSettingsService } from '@modules/settings/main/services/settings.service'
+import { streamChat } from '@modules/chat/main/services/ai.service'
 
 function createWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -38,8 +42,13 @@ app.whenReady().then(() => {
   // 日志双写:启动终端实时可见 + user_data/logs/main.log 落盘
   initLogger(dataDir)
   console.log(`[startup] dataDir = ${dataDir}`)
-  const storage = createStorage(dataDir)
-  registerIpcHandlers(storage)
+  registerAllIpc({
+    conversations: createConversationService(dataDir),
+    templates: createTemplateService(dataDir),
+    worldBooks: createWorldBookService(dataDir),
+    settings: createSettingsService(dataDir),
+    stream: streamChat
+  })
   createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

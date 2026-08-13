@@ -10,7 +10,7 @@ import { useChat } from '@modules/chat/renderer/hooks/useChat'
 import { useTheme } from './useTheme'
 
 export default function App() {
-  useTheme()
+  const { theme, toggleTheme } = useTheme()
   const [showSettings, setShowSettings] = useState(false)
   const [showTemplates, setShowTemplates] = useState(false)
   const [showWorldBooks, setShowWorldBooks] = useState(false)
@@ -86,6 +86,9 @@ export default function App() {
         onOpenSettings={() => setShowSettings(true)}
         onOpenTemplates={() => setShowTemplates(true)}
         onOpenWorldBooks={() => setShowWorldBooks(true)}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onToggleSidebar={() => {}}
       />
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
     </div>

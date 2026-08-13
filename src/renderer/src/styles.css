@@ -52,6 +52,7 @@ body,
   --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
   --primary-soft: rgba(79, 125, 249, 0.2);
+  --primary: #4f7df9;
 }
 
 body {
